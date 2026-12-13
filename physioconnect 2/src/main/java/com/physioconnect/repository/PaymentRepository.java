@@ -9,6 +9,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
@@ -18,7 +19,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     Page<Payment> findByAppointmentPatientUserId(Long userId, Pageable pageable);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Payment p where p.id = :id")
-    Optional<Payment> findByIdForUpdate(Long id);
+    Optional<Payment> findByIdForUpdate(@Param("id") Long id);
     @Query("""
         select p from Payment p
         where (:status is null or p.status = :status)
@@ -26,6 +27,6 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
           and (:fromDate is null or p.createdAt >= :fromDate)
           and (:toDate is null or p.createdAt < :toDate)
         """)
-    Page<Payment> searchAdminPayments(PaymentStatus status, PaymentMethod method,
-            LocalDateTime fromDate, LocalDateTime toDate, Pageable pageable);
+    Page<Payment> searchAdminPayments(@Param("status") PaymentStatus status, @Param("method") PaymentMethod method,
+            @Param("fromDate") LocalDateTime fromDate, @Param("toDate") LocalDateTime toDate, Pageable pageable);
 }

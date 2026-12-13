@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { appointmentApi } from '../api/physioApi'
 import { errorMessage } from '../api/client'
 import { ErrorNotice, Loading } from '../components/PageState'
 
 export default function StaffAppointmentDetailPage() {
   const { appointmentId } = useParams()
+  const location = useLocation()
+  const backPath = location.pathname.startsWith('/admin/') ? '/admin/appointments' : '/doctor/appointments'
   const [state, setState] = useState({ loading: true, saving: false, error: '', appointment: null })
   const load = () => appointmentApi.get(appointmentId)
     .then((appointment) => setState((old) => ({ ...old, loading: false, appointment })))
@@ -24,7 +26,7 @@ export default function StaffAppointmentDetailPage() {
   }
 
   if (state.loading) return <Loading label="Loading patient appointment..." />
-  if (!state.appointment) return <><ErrorNotice message={state.error} /><Link to="/doctor/appointments">← Back to appointments</Link></>
+  if (!state.appointment) return <><ErrorNotice message={state.error} /><Link to={backPath}>← Back to appointments</Link></>
   const a = state.appointment
   const canUpdate = a.status === 'CONFIRMED' && new Date(`${a.slotDate}T${a.startTime}`) < new Date()
   return <div className="mx-auto max-w-3xl">

@@ -8,6 +8,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.util.Collection;
@@ -34,10 +35,10 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
               and (:toDate is null or s.slotDate <= :toDate)
             """)
     Page<Appointment> findDoctorAppointments(
-            Long userId,
-            AppointmentStatus status,
-            LocalDate fromDate,
-            LocalDate toDate,
+            @Param("userId") Long userId,
+            @Param("status") AppointmentStatus status,
+            @Param("fromDate") LocalDate fromDate,
+            @Param("toDate") LocalDate toDate,
             Pageable pageable
     );
 
@@ -52,12 +53,12 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
               and (:toDate is null or s.slotDate <= :toDate)
             """)
     Page<Appointment> searchAdminAppointments(
-            AppointmentStatus status,
-            Long doctorId,
-            Long patientId,
-            Long locationId,
-            LocalDate fromDate,
-            LocalDate toDate,
+            @Param("status") AppointmentStatus status,
+            @Param("doctorId") Long doctorId,
+            @Param("patientId") Long patientId,
+            @Param("locationId") Long locationId,
+            @Param("fromDate") LocalDate fromDate,
+            @Param("toDate") LocalDate toDate,
             Pageable pageable
     );
 
