@@ -24,6 +24,7 @@ export const appointmentApi = {
   history: (id) => unwrap(client.get(`/appointments/${id}/history`)),
   doctorMine: (params) => unwrap(client.get('/appointments/doctor/me', { params })),
   adminSearch: (params) => unwrap(client.get('/appointments/admin/search', { params })),
+  adminCancel: (id, reason) => unwrap(client.patch(`/admin/appointments/${id}/cancel`, { reason })),
   updateStatus: (id, status) => unwrap(client.patch(`/appointments/${id}/status`, { status })),
   cancel: (id) => unwrap(client.patch(`/appointments/${id}/cancel`)),
 }

@@ -190,6 +190,8 @@ public class PaymentService {
         if (payment.getStatus() == PaymentStatus.SUCCESS) return PaymentResponse.from(payment);
         if (payment.getStatus() != PaymentStatus.PENDING)
             throw new BadRequestException("Only pending payments can be settled");
+        if (payment.getAppointment().getStatus() != AppointmentStatus.COMPLETED)
+            throw new BadRequestException("Pay-at-Clinic can be marked paid only after the appointment is completed");
         payment.setStatus(PaymentStatus.SUCCESS);
         return PaymentResponse.from(paymentRepository.save(payment));
     }

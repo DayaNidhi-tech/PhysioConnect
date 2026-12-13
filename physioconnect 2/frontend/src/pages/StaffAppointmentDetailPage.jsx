@@ -14,6 +14,8 @@ export default function StaffAppointmentDetailPage() {
     .catch((error) => setState((old) => ({ ...old, loading: false, error: errorMessage(error) })))
   useEffect(() => { load() }, [appointmentId])
 
+  async function adminCancel() { if (!window.confirm('Override and cancel this appointment?')) return; setState(o=>({...o,saving:true,error:''})); try { const appointment=await appointmentApi.adminCancel(appointmentId,'Cancelled by administrator'); setState(o=>({...o,saving:false,appointment})); } catch(error) { setState(o=>({...o,saving:false,error:errorMessage(error)})); } }
+
   async function updateStatus(status) {
     if (!window.confirm(`Mark this appointment as ${status.replaceAll('_', ' ')}?`)) return
     setState((old) => ({ ...old, saving: true, error: '' }))
@@ -43,7 +45,7 @@ export default function StaffAppointmentDetailPage() {
       <div className="mt-5 rounded-xl bg-amber-50 p-4"><h2 className="font-bold text-amber-900">Medical history notes</h2><p className="mt-2 whitespace-pre-wrap text-sm text-amber-900">{a.medicalHistoryNotes || 'No medical history notes provided.'}</p></div>
       <ErrorNotice message={state.error} />
       <div className="mt-6 border-t pt-5"><h2 className="font-bold">Appointment activity</h2>{state.history?.length?<ol className="mt-3 space-y-3">{state.history.map(item=><li key={item.historyId} className="rounded-lg bg-slate-50 p-3"><p className="text-sm font-semibold">{item.action.replaceAll('_',' ')}</p><p className="mt-1 text-xs text-slate-500">{item.previousStatus||'—'} → {item.newStatus||'—'} · {item.createdAt?.replace('T',' ').slice(0,16)}</p>{item.notes&&<p className="mt-1 text-sm text-slate-600">{item.notes}</p>}</li>)}</ol>:<p className="mt-2 text-sm text-slate-500">No activity recorded yet.</p>}</div>
-      {canUpdate && <div className="mt-6 flex flex-wrap gap-3"><button disabled={state.saving} onClick={() => updateStatus('COMPLETED')} className="btn-primary">{state.saving ? 'Saving...' : 'Mark completed'}</button><button disabled={state.saving} onClick={() => updateStatus('NO_SHOW')} className="btn-secondary">Mark no-show</button></div>}
+      {location.pathname.startsWith('/admin/') && ['PENDING_PAYMENT','CONFIRMED'].includes(a.status) && <button disabled={state.saving} onClick={adminCancel} className="btn-danger mt-6">Cancel appointment (admin override)</button>}{canUpdate && <div className="mt-6 flex flex-wrap gap-3"><button disabled={state.saving} onClick={() => updateStatus('COMPLETED')} className="btn-primary">{state.saving ? 'Saving...' : 'Mark completed'}</button><button disabled={state.saving} onClick={() => updateStatus('NO_SHOW')} className="btn-secondary">Mark no-show</button></div>}
       {a.status === 'CONFIRMED' && !canUpdate && <p className="mt-5 text-sm text-slate-500">Completion and no-show actions become available after the scheduled appointment time.</p>}
     </section>
   </div>

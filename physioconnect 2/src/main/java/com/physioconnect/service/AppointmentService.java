@@ -430,6 +430,24 @@ public class AppointmentService {
     }
 
     @Transactional
+    public AppointmentResponse adminCancelAppointment(UserPrincipal principal, Long appointmentId, String reason) {
+        if (!hasRole(principal, "ROLE_ADMIN"))
+            throw new BadRequestException("Only administrators can override appointment cancellation");
+        Appointment appointment = appointmentRepository.findByIdForUpdate(appointmentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Appointment not found"));
+        ensureCancellable(appointment);
+        AppointmentStatus previousStatus = appointment.getStatus();
+        releaseSlot(appointment.getSlot());
+        appointment.setStatus(AppointmentStatus.CANCELLED);
+        appointment = appointmentRepository.save(appointment);
+        String note = reason == null || reason.isBlank() ? "Cancellation overridden by administrator" : reason.trim();
+        recordHistory(appointment, previousStatus, AppointmentStatus.CANCELLED, "ADMIN_CANCELLED", principal.getId(), note);
+        mailService.send(appointment.getPatient().getUser().getEmail(), "Appointment cancelled - PhysioConnect",
+                "Your appointment " + appointment.getReferenceNo() + " was cancelled by the clinic. Reason: " + note);
+        return AppointmentResponse.from(appointment, null);
+    }
+
+    @Transactional
     public AppointmentResponse updateAppointmentStatus(
             UserPrincipal principal,
             Long appointmentId,
