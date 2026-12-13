@@ -41,3 +41,20 @@ docker compose down -v
 ```
 
 Flyway applies database migrations automatically when the backend starts.
+
+## Database backup and restore
+
+The repository includes backup and restore helpers:
+
+```sh
+DB_PASSWORD='your-database-password' ./scripts/backup-mysql.sh
+DB_PASSWORD='your-database-password' ./scripts/restore-mysql.sh ./backups/physioconnect-YYYYMMDDTHHMMSSZ.sql.gz
+```
+
+The backup script creates a compressed MySQL dump and removes backups older than 30 days by default. Set `BACKUP_DIR` or `RETENTION_DAYS` to customize it. Store backups outside the application host as well; a local backup alone does not protect against host loss.
+
+Example daily cron entry (adjust the repository path and use a protected environment file rather than placing passwords directly in the crontab):
+
+```cron
+0 2 * * * cd /opt/physioconnect && set -a && . /etc/physioconnect/backup.env && set +a && ./scripts/backup-mysql.sh
+```
