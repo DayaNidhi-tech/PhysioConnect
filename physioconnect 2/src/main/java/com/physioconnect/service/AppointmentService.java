@@ -21,6 +21,8 @@ import com.physioconnect.dto.AppointmentHistoryResponse;
 import com.physioconnect.repository.DoctorRepository;
 import com.physioconnect.repository.LocationRepository;
 import com.physioconnect.repository.PatientRepository;
+import com.physioconnect.repository.PaymentRepository;
+import com.physioconnect.entity.enums.PaymentStatus;
 import com.physioconnect.repository.PhysioServiceRepository;
 import com.physioconnect.repository.TimeSlotRepository;
 import com.physioconnect.security.UserPrincipal;
@@ -51,6 +53,7 @@ public class AppointmentService {
     private final TimeSlotRepository timeSlotRepository;
     private final MailService mailService;
     private final AppointmentStatusHistoryRepository historyRepository;
+    private final PaymentRepository paymentRepository;
 
     public AppointmentService(
             AppointmentRepository appointmentRepository,
@@ -60,7 +63,8 @@ public class AppointmentService {
             PhysioServiceRepository physioServiceRepository,
             TimeSlotRepository timeSlotRepository,
             MailService mailService,
-            AppointmentStatusHistoryRepository historyRepository
+            AppointmentStatusHistoryRepository historyRepository,
+            PaymentRepository paymentRepository
     ) {
         this.appointmentRepository = appointmentRepository;
         this.patientRepository = patientRepository;
@@ -70,6 +74,7 @@ public class AppointmentService {
         this.timeSlotRepository = timeSlotRepository;
         this.mailService = mailService;
         this.historyRepository = historyRepository;
+        this.paymentRepository = paymentRepository;
     }
 
     @Transactional
@@ -313,6 +318,7 @@ public class AppointmentService {
         AppointmentStatus previousStatus = appointment.getStatus();
         releaseSlot(appointment.getSlot());
         appointment.setStatus(AppointmentStatus.CANCELLED);
+        failPendingPayment(appointment);
         appointment = appointmentRepository.save(appointment);
         recordHistory(appointment, previousStatus, AppointmentStatus.CANCELLED, "CANCELLED", principal.getId(), "Cancelled by patient");
         mailService.send(appointment.getPatient().getUser().getEmail(), "Appointment cancelled - PhysioConnect",
@@ -439,6 +445,7 @@ public class AppointmentService {
         AppointmentStatus previousStatus = appointment.getStatus();
         releaseSlot(appointment.getSlot());
         appointment.setStatus(AppointmentStatus.CANCELLED);
+        failPendingPayment(appointment);
         appointment = appointmentRepository.save(appointment);
         String note = reason == null || reason.isBlank() ? "Cancellation overridden by administrator" : reason.trim();
         recordHistory(appointment, previousStatus, AppointmentStatus.CANCELLED, "ADMIN_CANCELLED", principal.getId(), note);
@@ -489,6 +496,15 @@ public class AppointmentService {
             throw new BadRequestException("You are not authorized to view this appointment history");
         return historyRepository.findByAppointmentIdOrderByCreatedAtDesc(appointmentId)
                 .stream().map(AppointmentHistoryResponse::from).toList();
+    }
+
+    private void failPendingPayment(Appointment appointment) {
+        paymentRepository.findByAppointmentId(appointment.getId()).ifPresent(payment -> {
+            if (payment.getStatus() == PaymentStatus.PENDING) {
+                payment.setStatus(PaymentStatus.FAILED);
+                paymentRepository.save(payment);
+            }
+        });
     }
 
     private void recordHistory(Appointment appointment, AppointmentStatus previousStatus,
