@@ -52,5 +52,8 @@ export const adminApi = {
   updateDoctorStatus: (id, active) => unwrap(client.patch(`/admin/doctors/${id}/status`, { active })),
   createService: (payload) => unwrap(client.post('/admin/services', payload)),
   updateService: (id, payload) => unwrap(client.put(`/admin/services/${id}`, payload)),
+  locations: () => unwrap(client.get('/admin/locations')),
   createLocation: (payload) => unwrap(client.post('/admin/locations', payload)),
+  updateLocation: (id, payload) => unwrap(client.put(`/admin/locations/${id}`, payload)),
+  updateLocationStatus: (id, active) => unwrap(client.patch(`/admin/locations/${id}/status`, { active })),
 }
