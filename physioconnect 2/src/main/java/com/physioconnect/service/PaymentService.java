@@ -162,7 +162,7 @@ public class PaymentService {
 
     @Transactional(readOnly = true)
     public Page<PaymentResponse> searchAdminPayments(String status, String method,
-            LocalDate fromDate, LocalDate toDate, Pageable pageable) {
+            LocalDate fromDate, LocalDate toDate, Long doctorId, Long locationId, Pageable pageable) {
         if (fromDate != null && toDate != null && fromDate.isAfter(toDate))
             throw new BadRequestException("From date cannot be after to date");
         PaymentStatus paymentStatus = null;
@@ -173,7 +173,7 @@ public class PaymentService {
         catch (IllegalArgumentException ex) { throw new BadRequestException("Invalid payment method"); }
         LocalDateTime from = fromDate == null ? null : fromDate.atStartOfDay();
         LocalDateTime to = toDate == null ? null : toDate.plusDays(1).atStartOfDay();
-        return paymentRepository.searchAdminPayments(paymentStatus, paymentMethod, from, to, pageable)
+        return paymentRepository.searchAdminPayments(paymentStatus, paymentMethod, from, to, doctorId, locationId, pageable)
                 .map(PaymentResponse::from);
     }
 

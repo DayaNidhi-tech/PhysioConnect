@@ -71,8 +71,9 @@ public class PaymentController {
     public ResponseEntity<ApiResponse<Page<PaymentResponse>>> adminSearch(
             @RequestParam(required=false) String status, @RequestParam(required=false) String method,
             @RequestParam(required=false) LocalDate fromDate, @RequestParam(required=false) LocalDate toDate,
+            @RequestParam(required=false) Long doctorId, @RequestParam(required=false) Long locationId,
             Pageable pageable) {
-        return ResponseEntity.ok(ApiResponse.success(paymentService.searchAdminPayments(status, method, fromDate, toDate, pageable)));
+        return ResponseEntity.ok(ApiResponse.success(paymentService.searchAdminPayments(status, method, fromDate, toDate, doctorId, locationId, pageable)));
     }
 
     @PostMapping("/admin/{id}/refund")
