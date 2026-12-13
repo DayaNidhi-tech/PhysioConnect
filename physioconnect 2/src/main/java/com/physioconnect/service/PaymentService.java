@@ -170,6 +170,37 @@ public class PaymentService {
         return PaymentResponse.from(paymentRepository.save(payment));
     }
 
+    @Transactional
+    public PaymentResponse refundPayment(Long paymentId, String reason) {
+        Payment payment = paymentRepository.findByIdForUpdate(paymentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment not found"));
+        if (payment.getStatus() == PaymentStatus.REFUNDED) return PaymentResponse.from(payment);
+        if (payment.getStatus() != PaymentStatus.SUCCESS)
+            throw new BadRequestException("Only successful payments can be refunded");
+        if (payment.getAppointment().getStatus() != AppointmentStatus.CANCELLED)
+            throw new BadRequestException("Only cancelled appointments are eligible for refund");
+        if (payment.getPaymentMethod() != PaymentMethod.RAZORPAY || payment.getRazorpayPaymentId() == null)
+            throw new BadRequestException("Only Razorpay payments can be refunded through this workflow");
+        if (razorpayKeyId.isBlank() || razorpayKeySecret.isBlank())
+            throw new BadRequestException("Razorpay payment configuration is not available");
+        try {
+            RazorpayClient client = new RazorpayClient(razorpayKeyId, razorpayKeySecret);
+            JSONObject request = new JSONObject();
+            request.put("amount", payment.getAmount().movePointRight(2).longValueExact());
+            request.put("speed", "normal");
+            request.put("receipt", "REF-" + payment.getAppointment().getReferenceNo());
+            JSONObject notes = new JSONObject();
+            notes.put("reason", reason == null || reason.isBlank() ? "Appointment cancellation" : reason.trim());
+            request.put("notes", notes);
+            com.razorpay.Refund refund = client.payments.refund(payment.getRazorpayPaymentId(), request);
+            payment.setRazorpayRefundId(String.valueOf(refund.get("id")));
+            payment.setStatus(PaymentStatus.REFUNDED);
+            return PaymentResponse.from(paymentRepository.save(payment));
+        } catch (RazorpayException | ArithmeticException ex) {
+            throw new BadRequestException("Unable to initiate Razorpay refund");
+        }
+    }
+
     private void confirmAppointment(Appointment appointment) {
         appointment.setStatus(AppointmentStatus.CONFIRMED);
         appointment.getSlot().setStatus(SlotStatus.BOOKED);

@@ -33,6 +33,8 @@ export const paymentApi = {
   payAtClinic: (appointmentId) => unwrap(client.post('/payments/pay-at-clinic', { appointmentId })),
   mine: (params) => unwrap(client.get('/payments/me', { params })),
   get: (id) => unwrap(client.get(`/payments/${id}`)),
+  invoice: (id) => client.get(`/payments/${id}/invoice`, { responseType: 'blob' }),
+  refund: (id, reason) => unwrap(client.post(`/payments/admin/${id}/refund`, { reason })),
   adminSearch: (params) => unwrap(client.get('/payments/admin/search', { params })),
   markPayAtClinicPaid: (id) => unwrap(client.patch(`/payments/admin/${id}/settle`)),
 }

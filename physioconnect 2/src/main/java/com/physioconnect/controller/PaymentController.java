@@ -3,6 +3,9 @@ package com.physioconnect.controller;
 import com.physioconnect.dto.*;
 import com.physioconnect.security.UserPrincipal;
 import com.physioconnect.service.PaymentService;
+import com.physioconnect.service.InvoiceService;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -16,7 +19,8 @@ import java.time.LocalDate;
 @RequestMapping("/api/v1/payments")
 public class PaymentController {
     private final PaymentService paymentService;
-    public PaymentController(PaymentService paymentService) { this.paymentService = paymentService; }
+    private final InvoiceService invoiceService;
+    public PaymentController(PaymentService paymentService, InvoiceService invoiceService) { this.paymentService = paymentService; this.invoiceService = invoiceService; }
 
     @PostMapping("/create-order") @PreAuthorize("hasRole('PATIENT')")
     public ResponseEntity<ApiResponse<PaymentOrderResponse>> createOrder(
@@ -50,9 +54,26 @@ public class PaymentController {
         return ResponseEntity.ok(ApiResponse.success(paymentService.searchAdminPayments(status, method, fromDate, toDate, pageable)));
     }
 
+    @PostMapping("/admin/{id}/refund")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<PaymentResponse>> refund(@PathVariable Long id,
+            @RequestBody(required = false) RefundRequest request) {
+        return ResponseEntity.ok(ApiResponse.success(
+                paymentService.refundPayment(id, request == null ? null : request.reason())));
+    }
+    public record RefundRequest(String reason) {}
+
     @PatchMapping("/admin/{id}/settle") @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<PaymentResponse>> settle(@PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.success(paymentService.markPayAtClinicPaid(id)));
+    }
+
+    @GetMapping(value = "/{id}/invoice", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> invoice(@AuthenticationPrincipal UserPrincipal principal, @PathVariable Long id) {
+        byte[] pdf = invoiceService.generate(id, principal);
+        return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=physioconnect-invoice-" + id + ".pdf")
+                .body(pdf);
     }
 
     @GetMapping("/{id}")

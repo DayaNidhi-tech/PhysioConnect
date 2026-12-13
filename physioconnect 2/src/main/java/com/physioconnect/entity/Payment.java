@@ -34,6 +34,9 @@ public class Payment {
     @Column(name = "payment_method", nullable = false, length = 20)
     @Builder.Default
     private PaymentMethod paymentMethod = PaymentMethod.RAZORPAY;
+    @Column(name = "razorpay_refund_id", length = 100)
+    private String razorpayRefundId;
+
     @Column(name = "invoice_url", length = 255)
     private String invoiceUrl;
     @Column(name = "created_at", nullable = false, updatable = false)
