@@ -9,6 +9,7 @@ import java.util.Optional;
 
 public interface DoctorRepository extends JpaRepository<Doctor, Long> {
     Optional<Doctor> findByUserId(Long userId);
+    long countByIsApprovedTrue();
 
     @Query("select d from Doctor d join d.locations l " +
            "where l.id = :locationId and d.isApproved = true")

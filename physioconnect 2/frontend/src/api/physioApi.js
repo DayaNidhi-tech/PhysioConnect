@@ -47,6 +47,7 @@ export const doctorApi = {
 }
 
 export const adminApi = {
+  analytics: () => unwrap(client.get('/admin/analytics')),
   doctors: () => unwrap(client.get('/admin/doctors')),
   doctor: (id) => unwrap(client.get(`/admin/doctors/${id}`)),
   createDoctor: (payload) => unwrap(client.post('/admin/doctors', payload)),
