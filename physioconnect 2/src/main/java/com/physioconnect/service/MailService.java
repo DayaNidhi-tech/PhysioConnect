@@ -21,7 +21,7 @@ public class MailService {
         this.mailSender = mailSender;
     }
 
-    @Async
+    @Async("mailTaskExecutor")
     public void send(String to, String subject, String body) {
         try {
             SimpleMailMessage message = new SimpleMailMessage();

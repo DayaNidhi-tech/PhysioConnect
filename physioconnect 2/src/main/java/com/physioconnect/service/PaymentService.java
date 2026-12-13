@@ -299,6 +299,16 @@ public class PaymentService {
                 "Your appointment is confirmed: " + appointmentInfo + ".");
         mailService.send(appointment.getDoctor().getUser().getEmail(), "New confirmed appointment - PhysioConnect",
                 "A patient appointment has been confirmed: " + appointmentInfo + ".");
+        Payment completedPayment = paymentRepository.findByAppointmentId(appointment.getId()).orElse(null);
+        if (completedPayment != null && completedPayment.getStatus() == PaymentStatus.SUCCESS) {
+            mailService.send(appointment.getPatient().getUser().getEmail(), "Payment receipt - PhysioConnect",
+                    "We received INR " + completedPayment.getAmount() + " for appointment "
+                            + appointment.getReferenceNo() + ". Payment ID: " + completedPayment.getId() + ".");
+        } else {
+            mailService.send(appointment.getPatient().getUser().getEmail(), "Pay-at-Clinic selected - PhysioConnect",
+                    "Your appointment " + appointment.getReferenceNo()
+                            + " is confirmed. Payment of INR " + appointment.getAmount() + " is due at the clinic.");
+        }
     }
     private void ensurePendingAndHeld(Appointment a) {
         if (a.getStatus() != AppointmentStatus.PENDING_PAYMENT)
