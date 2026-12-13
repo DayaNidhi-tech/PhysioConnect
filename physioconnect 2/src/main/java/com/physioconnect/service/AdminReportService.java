@@ -48,7 +48,7 @@ public class AdminReportService {
             if(i>0) line.append(',');
             String value=values[i]==null?"":values[i].toString();
             if(!value.isEmpty() && "=+-@".indexOf(value.charAt(0))>=0) value="'"+value;
-            line.append('"').append(value.replace(""","""")).append('"');
+            line.append('"').append(value.replace("\"", "\"\"")).append('"');
         }
         return line.append('\n').toString();
     }
