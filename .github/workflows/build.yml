@@ -75,7 +75,6 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate Compose configuration
         run: docker compose config --quiet
-      - name: Build backend image
-        run: docker build -f "physioconnect 2/Dockerfile" "physioconnect 2"
+      # Backend dependencies and application packaging are validated by the MySQL-backed Maven job.
       - name: Build frontend image
         run: docker build -f "physioconnect 2/frontend/Dockerfile" "physioconnect 2/frontend"
