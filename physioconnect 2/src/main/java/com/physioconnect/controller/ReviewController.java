@@ -40,5 +40,5 @@ public class ReviewController {
         return ResponseEntity.ok(ApiResponse.success(reviewService.setVisibility(reviewId, request.visible())));
     }
 
-    public record ReviewVisibilityRequest(Boolean visible) {}
+    public record ReviewVisibilityRequest(boolean visible) {}
 }

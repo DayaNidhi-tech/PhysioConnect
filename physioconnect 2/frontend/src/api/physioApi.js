@@ -59,3 +59,10 @@ export const adminApi = {
   updateLocation: (id, payload) => unwrap(client.put(`/admin/locations/${id}`, payload)),
   updateLocationStatus: (id, active) => unwrap(client.patch(`/admin/locations/${id}/status`, { active })),
 }
+
+export const reviewApi = {
+  create: (payload) => unwrap(client.post('/reviews', payload)),
+  doctorReviews: (doctorId, params) => unwrap(client.get(`/doctors/${doctorId}/reviews`, { params })),
+  adminReviews: (params) => unwrap(client.get('/admin/reviews', { params })),
+  setVisibility: (id, visible) => unwrap(client.patch(`/admin/reviews/${id}/visibility`, { visible })),
+}
