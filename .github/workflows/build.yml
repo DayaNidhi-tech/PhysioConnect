@@ -13,6 +13,26 @@ jobs:
   backend:
     name: Backend compilation
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: physioconnect-ci
+          MYSQL_DATABASE: Physiology
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -pphysioconnect-ci"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=12
+    env:
+      DB_USERNAME: root
+      DB_PASSWORD: physioconnect-ci
+      JWT_SECRET: physioconnect-ci-jwt-secret-must-be-at-least-32-bytes-long
+      RAZORPAY_KEY_ID: ""
+      RAZORPAY_KEY_SECRET: ""
+      RAZORPAY_WEBHOOK_SECRET: ""
     defaults:
       run:
         working-directory: physioconnect 2
@@ -24,7 +44,7 @@ jobs:
           java-version: '25'
           cache: maven
       - name: Compile Spring Boot application
-        run: mvn -B -DskipTests compile
+        run: mvn -B test
 
   frontend:
     name: Frontend production build
