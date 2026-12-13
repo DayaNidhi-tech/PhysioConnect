@@ -48,6 +48,8 @@ export const doctorApi = {
 
 export const adminApi = {
   analytics: () => unwrap(client.get('/admin/analytics')),
+  downloadAppointmentsReport: (params) => client.get('/admin/reports/appointments.csv', { params, responseType: 'blob' }),
+  downloadPaymentsReport: (params) => client.get('/admin/reports/payments.csv', { params, responseType: 'blob' }),
   doctors: () => unwrap(client.get('/admin/doctors')),
   doctor: (id) => unwrap(client.get(`/admin/doctors/${id}`)),
   createDoctor: (payload) => unwrap(client.post('/admin/doctors', payload)),
