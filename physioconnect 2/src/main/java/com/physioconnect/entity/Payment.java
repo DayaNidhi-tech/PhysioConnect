@@ -32,6 +32,7 @@ public class Payment {
     private PaymentStatus status = PaymentStatus.PENDING;
     @Enumerated(EnumType.STRING)
     @Column(name = "payment_method", nullable = false, length = 20)
+    @Builder.Default
     private PaymentMethod paymentMethod = PaymentMethod.RAZORPAY;
     @Column(name = "invoice_url", length = 255)
     private String invoiceUrl;
