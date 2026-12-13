@@ -20,7 +20,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from Appointment a where a.id = :id")
-    Optional<Appointment> findByIdForUpdate(Long id);
+    Optional<Appointment> findByIdForUpdate(@Param("id") Long id);
 
     Page<Appointment> findByPatientId(Long patientId, Pageable pageable);
     Page<Appointment> findByPatientIdAndStatus(Long patientId, AppointmentStatus status, Pageable pageable);
