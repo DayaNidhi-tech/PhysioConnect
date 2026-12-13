@@ -1,0 +1,10 @@
+import { useEffect,useState } from 'react'
+import { paymentApi } from '../api/physioApi'
+import { errorMessage } from '../api/client'
+import { EmptyState,ErrorNotice,Loading } from '../components/PageState'
+export default function DoctorEarningsPage(){
+ const [state,setState]=useState({loading:true,error:'',earnings:null,page:null})
+ useEffect(()=>{Promise.all([paymentApi.doctorEarnings(),paymentApi.doctorMine({page:0,size:25,sort:'createdAt,desc'})]).then(([earnings,page])=>setState({loading:false,error:'',earnings,page})).catch(e=>setState({loading:false,error:errorMessage(e),earnings:null,page:null}))},[])
+ if(state.loading)return <Loading label="Loading earnings and payment history..."/>
+ return <div><h1 className="text-3xl font-bold">Earnings & payments</h1><p className="mt-2 text-sm text-slate-500">Payment records for appointments assigned to you.</p><ErrorNotice message={state.error}/><div className="mt-6 grid gap-4 sm:grid-cols-2"><article className="card"><p className="text-sm font-semibold text-slate-500">Successful earnings</p><p className="mt-2 text-3xl font-bold">₹{state.earnings?.successfulRevenue??'0.00'}</p></article><article className="card"><p className="text-sm font-semibold text-slate-500">Successful payments</p><p className="mt-2 text-3xl font-bold">{state.earnings?.successfulPayments??0}</p></article></div>{state.page?.content?.length?<div className="mt-7 space-y-3">{state.page.content.map(p=><article key={p.paymentId} className="card flex flex-wrap justify-between gap-3"><div><p className="text-xs font-bold text-brand-700">{p.appointmentReferenceNo}</p><h2 className="mt-1 font-bold">{p.patientName}</h2><p className="text-sm text-slate-500">{p.paymentMethod.replaceAll('_',' ')} · {p.createdAt?.slice(0,10)}</p></div><div className="text-right"><p className="font-bold">₹{p.amount}</p><p className="text-xs font-bold text-brand-700">{p.status}</p></div></article>)}</div>:<div className="mt-7"><EmptyState title="No payment records" message="Payments for your appointments will appear here."/></div>}</div>
+}

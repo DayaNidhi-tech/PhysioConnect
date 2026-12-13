@@ -1,0 +1,8 @@
+**/node_modules
+**/dist
+**/target
+**/.git
+**/.env
+**/.env.*
+**/application-local.properties
+**/application-prod.properties

@@ -63,7 +63,8 @@ public class SecurityConfig {
                             return path.equals("/api/v1/auth/register")
                                     || path.equals("/api/v1/auth/login")
                                     || path.equals("/api/v1/auth/refresh-token")
-                                    || path.equals("/api/v1/auth/logout");
+                                    || path.equals("/api/v1/auth/logout")
+                                    || path.equals("/api/v1/payments/webhook");
                         })
                 )
 
@@ -82,6 +83,7 @@ public class SecurityConfig {
                                 "/api/v1/auth/verify-email",
                                 "/api/v1/auth/forgot-password",
                                 "/api/v1/auth/reset-password",
+                                "/api/v1/payments/webhook",
                                 "/api/v1/auth/refresh-token",
                                 "/error"
                         ).permitAll()

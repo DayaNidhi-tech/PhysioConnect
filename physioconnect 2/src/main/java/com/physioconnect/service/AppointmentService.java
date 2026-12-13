@@ -15,9 +15,14 @@ import com.physioconnect.entity.enums.SlotStatus;
 import com.physioconnect.exception.BadRequestException;
 import com.physioconnect.exception.ResourceNotFoundException;
 import com.physioconnect.repository.AppointmentRepository;
+import com.physioconnect.repository.AppointmentStatusHistoryRepository;
+import com.physioconnect.entity.AppointmentStatusHistory;
+import com.physioconnect.dto.AppointmentHistoryResponse;
 import com.physioconnect.repository.DoctorRepository;
 import com.physioconnect.repository.LocationRepository;
 import com.physioconnect.repository.PatientRepository;
+import com.physioconnect.repository.PaymentRepository;
+import com.physioconnect.entity.enums.PaymentStatus;
 import com.physioconnect.repository.PhysioServiceRepository;
 import com.physioconnect.repository.TimeSlotRepository;
 import com.physioconnect.security.UserPrincipal;
@@ -27,6 +32,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
@@ -45,6 +51,9 @@ public class AppointmentService {
     private final LocationRepository locationRepository;
     private final PhysioServiceRepository physioServiceRepository;
     private final TimeSlotRepository timeSlotRepository;
+    private final MailService mailService;
+    private final AppointmentStatusHistoryRepository historyRepository;
+    private final PaymentRepository paymentRepository;
 
     public AppointmentService(
             AppointmentRepository appointmentRepository,
@@ -52,7 +61,10 @@ public class AppointmentService {
             DoctorRepository doctorRepository,
             LocationRepository locationRepository,
             PhysioServiceRepository physioServiceRepository,
-            TimeSlotRepository timeSlotRepository
+            TimeSlotRepository timeSlotRepository,
+            MailService mailService,
+            AppointmentStatusHistoryRepository historyRepository,
+            PaymentRepository paymentRepository
     ) {
         this.appointmentRepository = appointmentRepository;
         this.patientRepository = patientRepository;
@@ -60,6 +72,9 @@ public class AppointmentService {
         this.locationRepository = locationRepository;
         this.physioServiceRepository = physioServiceRepository;
         this.timeSlotRepository = timeSlotRepository;
+        this.mailService = mailService;
+        this.historyRepository = historyRepository;
+        this.paymentRepository = paymentRepository;
     }
 
     @Transactional
@@ -169,6 +184,7 @@ public class AppointmentService {
         appointment = appointmentRepository.save(appointment);
         appointment.setReferenceNo(generateReferenceNo(appointment.getId()));
         appointment = appointmentRepository.save(appointment);
+        recordHistory(appointment, null, AppointmentStatus.PENDING_PAYMENT, "BOOKED", principal.getId(), "Slot held pending payment");
 
         return AppointmentResponse.from(appointment, holdExpiresAt);
     }
@@ -199,6 +215,67 @@ public class AppointmentService {
         }
 
         return appointments.map(appointment -> AppointmentResponse.from(
+                appointment,
+                appointment.getStatus() == AppointmentStatus.PENDING_PAYMENT
+                        ? appointment.getSlot().getHeldUntil()
+                        : null
+        ));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<AppointmentResponse> getDoctorAppointments(
+            UserPrincipal principal,
+            String status,
+            LocalDate fromDate,
+            LocalDate toDate,
+            Pageable pageable
+    ) {
+        if (!hasRole(principal, "ROLE_DOCTOR")) {
+            throw new BadRequestException("Only doctors can access assigned appointments");
+        }
+        if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+            throw new BadRequestException("From date cannot be after to date");
+        }
+
+        AppointmentStatus requestedStatus = null;
+        if (status != null && !status.isBlank()) {
+            requestedStatus = parseStatus(status);
+        }
+
+        return appointmentRepository.findDoctorAppointments(
+                principal.getId(), requestedStatus, fromDate, toDate, pageable
+        ).map(appointment -> AppointmentResponse.from(
+                appointment,
+                appointment.getStatus() == AppointmentStatus.PENDING_PAYMENT
+                        ? appointment.getSlot().getHeldUntil()
+                        : null
+        ));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<AppointmentResponse> searchAdminAppointments(
+            UserPrincipal principal,
+            String status,
+            Long doctorId,
+            Long patientId,
+            Long locationId,
+            LocalDate fromDate,
+            LocalDate toDate,
+            Pageable pageable
+    ) {
+        if (!hasRole(principal, "ROLE_ADMIN")) {
+            throw new BadRequestException("Only administrators can search all appointments");
+        }
+        if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+            throw new BadRequestException("From date cannot be after to date");
+        }
+        AppointmentStatus requestedStatus = null;
+        if (status != null && !status.isBlank()) {
+            requestedStatus = parseStatus(status);
+        }
+        return appointmentRepository.searchAdminAppointments(
+                requestedStatus, doctorId, patientId, locationId, fromDate, toDate, pageable
+        ).map(appointment -> AppointmentResponse.from(
                 appointment,
                 appointment.getStatus() == AppointmentStatus.PENDING_PAYMENT
                         ? appointment.getSlot().getHeldUntil()
@@ -238,9 +315,14 @@ public class AppointmentService {
         ensureCancellable(appointment);
         ensureCancellationWindow(getScheduledAt(appointment));
 
+        AppointmentStatus previousStatus = appointment.getStatus();
         releaseSlot(appointment.getSlot());
         appointment.setStatus(AppointmentStatus.CANCELLED);
+        failPendingPayment(appointment);
         appointment = appointmentRepository.save(appointment);
+        recordHistory(appointment, previousStatus, AppointmentStatus.CANCELLED, "CANCELLED", principal.getId(), "Cancelled by patient");
+        mailService.send(appointment.getPatient().getUser().getEmail(), "Appointment cancelled - PhysioConnect",
+                "Your appointment " + appointment.getReferenceNo() + " has been cancelled.");
 
         return AppointmentResponse.from(appointment, null);
     }
@@ -336,16 +418,40 @@ public class AppointmentService {
 
         timeSlotRepository.save(newSlot);
 
+        AppointmentStatus rescheduledStatus = appointment.getStatus();
         appointment.setSlot(newSlot);
         appointment.setLocation(newSlot.getLocation());
         appointment.setRescheduleCount(appointment.getRescheduleCount() + 1);
         appointment = appointmentRepository.save(appointment);
+        recordHistory(appointment, rescheduledStatus, rescheduledStatus, "RESCHEDULED", principal.getId(), "Appointment moved to slot " + newSlot.getId());
+        String newSlotTime = appointment.getSlot().getSlotDate() + " " + appointment.getSlot().getStartTime();
+        mailService.send(appointment.getPatient().getUser().getEmail(), "Appointment rescheduled - PhysioConnect",
+                "Your appointment " + appointment.getReferenceNo() + " has been rescheduled to " + newSlotTime + ".");
 
         LocalDateTime holdExpiresAt = appointment.getStatus() == AppointmentStatus.PENDING_PAYMENT
                 ? newSlot.getHeldUntil()
                 : null;
 
         return AppointmentResponse.from(appointment, holdExpiresAt);
+    }
+
+    @Transactional
+    public AppointmentResponse adminCancelAppointment(UserPrincipal principal, Long appointmentId, String reason) {
+        if (!hasRole(principal, "ROLE_ADMIN"))
+            throw new BadRequestException("Only administrators can override appointment cancellation");
+        Appointment appointment = appointmentRepository.findByIdForUpdate(appointmentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Appointment not found"));
+        ensureCancellable(appointment);
+        AppointmentStatus previousStatus = appointment.getStatus();
+        releaseSlot(appointment.getSlot());
+        appointment.setStatus(AppointmentStatus.CANCELLED);
+        failPendingPayment(appointment);
+        appointment = appointmentRepository.save(appointment);
+        String note = reason == null || reason.isBlank() ? "Cancellation overridden by administrator" : reason.trim();
+        recordHistory(appointment, previousStatus, AppointmentStatus.CANCELLED, "ADMIN_CANCELLED", principal.getId(), note);
+        mailService.send(appointment.getPatient().getUser().getEmail(), "Appointment cancelled - PhysioConnect",
+                "Your appointment " + appointment.getReferenceNo() + " was cancelled by the clinic. Reason: " + note);
+        return AppointmentResponse.from(appointment, null);
     }
 
     @Transactional
@@ -374,10 +480,43 @@ public class AppointmentService {
             throw new BadRequestException("Appointment status can only be updated after the scheduled time");
         }
 
+        AppointmentStatus previousStatus = appointment.getStatus();
         appointment.setStatus(newStatus);
         appointment = appointmentRepository.save(appointment);
+        recordHistory(appointment, previousStatus, newStatus, newStatus.name(), principal.getId(), "Appointment status updated");
 
         return AppointmentResponse.from(appointment, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AppointmentHistoryResponse> getAppointmentHistory(UserPrincipal principal, Long appointmentId) {
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Appointment not found"));
+        if (!canView(principal, appointment))
+            throw new BadRequestException("You are not authorized to view this appointment history");
+        return historyRepository.findByAppointmentIdOrderByCreatedAtDesc(appointmentId)
+                .stream().map(AppointmentHistoryResponse::from).toList();
+    }
+
+    private void failPendingPayment(Appointment appointment) {
+        paymentRepository.findByAppointmentId(appointment.getId()).ifPresent(payment -> {
+            if (payment.getStatus() == PaymentStatus.PENDING) {
+                payment.setStatus(PaymentStatus.FAILED);
+                paymentRepository.save(payment);
+            }
+        });
+    }
+
+    private void recordHistory(Appointment appointment, AppointmentStatus previousStatus,
+            AppointmentStatus newStatus, String action, Long actorUserId, String notes) {
+        historyRepository.save(AppointmentStatusHistory.builder()
+                .appointment(appointment)
+                .previousStatus(previousStatus == null ? null : previousStatus.name())
+                .newStatus(newStatus == null ? null : newStatus.name())
+                .action(action)
+                .actorUserId(actorUserId)
+                .notes(notes)
+                .build());
     }
 
     private void ensurePatientOwnsAppointment(UserPrincipal principal, Appointment appointment) {
