@@ -29,6 +29,13 @@ public class ReviewController {
         return ResponseEntity.ok(ApiResponse.success(reviewService.getDoctorReviews(doctorId, pageable)));
     }
 
+    @GetMapping("/doctors/me/reviews")
+    @PreAuthorize("hasRole('DOCTOR')")
+    public ResponseEntity<ApiResponse<Page<ReviewResponse>>> myReviews(
+            @AuthenticationPrincipal UserPrincipal principal, Pageable pageable) {
+        return ResponseEntity.ok(ApiResponse.success(reviewService.getMyReviews(principal, pageable)));
+    }
+
     @GetMapping("/admin/reviews") @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<Page<ReviewResponse>>> adminReviews(Pageable pageable) {
         return ResponseEntity.ok(ApiResponse.success(reviewService.getAdminReviews(pageable)));

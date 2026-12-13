@@ -61,6 +61,14 @@ public class ReviewService {
     }
 
     @Transactional(readOnly = true)
+    public Page<ReviewResponse> getMyReviews(UserPrincipal principal, Pageable pageable) {
+        Doctor doctor = doctorRepository.findByUserId(principal.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Doctor profile not found"));
+        return reviewRepository.findByDoctorIdAndIsVisibleTrue(doctor.getId(), pageable)
+                .map(ReviewResponse::from);
+    }
+
+    @Transactional(readOnly = true)
     public Page<ReviewResponse> getAdminReviews(Pageable pageable) {
         return reviewRepository.findAllByOrderByCreatedAtDesc(pageable).map(ReviewResponse::from);
     }

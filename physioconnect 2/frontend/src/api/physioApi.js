@@ -78,6 +78,7 @@ export const patientApi = {
 }
 
 export const reviewApi = {
+  myReviews: (params) => unwrap(client.get('/doctors/me/reviews', { params })),
   create: (payload) => unwrap(client.post('/reviews', payload)),
   doctorReviews: (doctorId, params) => unwrap(client.get(`/doctors/${doctorId}/reviews`, { params })),
   adminReviews: (params) => unwrap(client.get('/admin/reviews', { params })),
