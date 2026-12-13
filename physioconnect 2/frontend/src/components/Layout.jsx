@@ -11,7 +11,7 @@ export function PublicLayout() {
 export function AppLayout() {
   const { user, logout } = useAuth()
   const links = user?.role === 'DOCTOR'
-    ? [{ to: '/doctor', label: 'Dashboard' }, { to: '/doctor/schedule', label: 'Schedule' }, { to: '/doctor/appointments', label: 'Appointments' }]
+    ? [{ to: '/doctor', label: 'Dashboard' }, { to: '/doctor/schedule', label: 'Schedule' }, { to: '/doctor/appointments', label: 'Appointments' }, { to: '/doctor/patients', label: 'Patients' }]
     : user?.role === 'ADMIN'
       ? [{ to: '/admin', label: 'Dashboard' }, { to: '/admin/doctors', label: 'Doctors' }, { to: '/admin/appointments', label: 'Appointments' }, { to: '/admin/payments', label: 'Payments' }, { to: '/admin/reviews', label: 'Reviews' }, { to: '/admin/users', label: 'Users' }, { to: '/admin/reports', label: 'Reports' }, { to: '/admin/services', label: 'Services' }, { to: '/admin/locations', label: 'Locations' }]
       : [{ to: '/dashboard', label: 'Dashboard' }, { to: '/doctors', label: 'Find a doctor' }, { to: '/appointments', label: 'Appointments' }, { to: '/payments', label: 'Payments' }, { to: '/profile', label: 'Profile' }]

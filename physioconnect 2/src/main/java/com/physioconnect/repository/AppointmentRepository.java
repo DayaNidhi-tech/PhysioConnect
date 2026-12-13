@@ -1,6 +1,7 @@
 package com.physioconnect.repository;
 
 import com.physioconnect.entity.Appointment;
+import com.physioconnect.entity.Patient;
 import com.physioconnect.entity.enums.AppointmentStatus;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
@@ -63,6 +64,13 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
             @Param("toDate") LocalDate toDate,
             Pageable pageable
     );
+
+    @Query("select distinct a.patient from Appointment a where a.doctor.user.id = :doctorUserId")
+    Page<Patient> findPatientsForDoctor(@Param("doctorUserId") Long doctorUserId, Pageable pageable);
+
+    @Query("select a from Appointment a where a.doctor.user.id = :doctorUserId and a.patient.id = :patientId")
+    Page<Appointment> findDoctorPatientAppointments(@Param("doctorUserId") Long doctorUserId,
+            @Param("patientId") Long patientId, Pageable pageable);
 
     List<Appointment> findByPatientIdAndDoctorIdAndStatusIn(
             Long patientId,

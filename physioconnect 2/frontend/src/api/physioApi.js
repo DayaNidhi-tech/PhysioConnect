@@ -40,6 +40,8 @@ export const paymentApi = {
 }
 
 export const doctorApi = {
+  patients: (params) => unwrap(client.get('/doctors/me/patients', { params })),
+  patientHistory: (patientId, params) => unwrap(client.get(`/doctors/me/patients/${patientId}/appointments`, { params })),
   availability: () => unwrap(client.get('/doctors/me/availability')),
   saveAvailability: (availability) => unwrap(client.put('/doctors/me/availability', { availability })),
   breaks: () => unwrap(client.get('/doctors/me/breaks')),
