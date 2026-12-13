@@ -4,6 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
+import org.springframework.scheduling.annotation.Async;
 
 /**
  * Thin wrapper around JavaMailSender. Email delivery is intentionally
@@ -20,6 +21,7 @@ public class MailService {
         this.mailSender = mailSender;
     }
 
+    @Async
     public void send(String to, String subject, String body) {
         try {
             SimpleMailMessage message = new SimpleMailMessage();
