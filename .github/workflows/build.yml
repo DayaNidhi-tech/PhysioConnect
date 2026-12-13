@@ -1,0 +1,45 @@
+name: Build and Verify
+
+on:
+  push:
+    branches:
+      - main
+      - feature/doctor-admin-workflows
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  backend:
+    name: Backend compilation
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: physioconnect 2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Compile Spring Boot application
+        run: mvn -B -DskipTests compile
+
+  frontend:
+    name: Frontend production build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: physioconnect 2/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: physioconnect 2/frontend/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Build frontend
+        run: npm run build
