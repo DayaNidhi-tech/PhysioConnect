@@ -2,6 +2,7 @@ package com.physioconnect.controller;
 
 import com.physioconnect.dto.ApiResponse;
 import com.physioconnect.dto.AppointmentResponse;
+import com.physioconnect.dto.AppointmentHistoryResponse;
 import com.physioconnect.dto.CreateAppointmentRequest;
 import com.physioconnect.dto.RescheduleAppointmentRequest;
 import com.physioconnect.dto.UpdateAppointmentStatusRequest;
