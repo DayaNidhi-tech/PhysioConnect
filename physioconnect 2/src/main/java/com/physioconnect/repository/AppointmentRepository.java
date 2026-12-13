@@ -19,6 +19,26 @@ import java.util.Optional;
 public interface AppointmentRepository extends JpaRepository<Appointment, Long> {
     Optional<Appointment> findByReferenceNo(String referenceNo);
     long countByStatus(AppointmentStatus status);
+
+    @Query("""
+        select a.doctor.id as doctorId, a.doctor.user.fullName as doctorName,
+               count(a.id) as totalAppointments,
+               sum(case when a.status = com.physioconnect.entity.enums.AppointmentStatus.COMPLETED then 1 else 0 end) as completedAppointments
+        from Appointment a
+        group by a.doctor.id, a.doctor.user.fullName
+        order by count(a.id) desc
+        """)
+    List<DoctorPerformanceProjection> getDoctorPerformance();
+
+    @Query("""
+        select a.location.id as locationId, a.location.name as locationName, a.location.city as city,
+               count(a.id) as totalAppointments,
+               sum(case when a.status = com.physioconnect.entity.enums.AppointmentStatus.COMPLETED then 1 else 0 end) as completedAppointments
+        from Appointment a
+        group by a.location.id, a.location.name, a.location.city
+        order by count(a.id) desc
+        """)
+    List<LocationPerformanceProjection> getLocationPerformance();
     List<Appointment> findBySlot_SlotDateBetween(LocalDate fromDate, LocalDate toDate);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

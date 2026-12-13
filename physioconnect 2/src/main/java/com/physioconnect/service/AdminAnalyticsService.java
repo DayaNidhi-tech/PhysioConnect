@@ -32,7 +32,9 @@ public class AdminAnalyticsService {
                 doctors.countByIsApprovedTrue(),
                 locations.countByIsActiveTrue(),
                 payments.count(),
-                payments.sumSuccessfulPayments() == null ? BigDecimal.ZERO : payments.sumSuccessfulPayments()
+                payments.sumSuccessfulPayments() == null ? BigDecimal.ZERO : payments.sumSuccessfulPayments(),
+                appointments.getDoctorPerformance().stream().map(p -> new com.physioconnect.dto.DoctorPerformanceResponse(p.getDoctorId(),p.getDoctorName(),p.getTotalAppointments(),p.getCompletedAppointments())).toList(),
+                appointments.getLocationPerformance().stream().map(p -> new com.physioconnect.dto.LocationPerformanceResponse(p.getLocationId(),p.getLocationName(),p.getCity(),p.getTotalAppointments(),p.getCompletedAppointments())).toList()
         );
     }
 }
