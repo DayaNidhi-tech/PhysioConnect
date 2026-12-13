@@ -1,6 +1,8 @@
 # ===== Build output =====
 target/
 build/
+frontend/node_modules/
+frontend/dist/
 *.class
 *.jar
 *.war
@@ -43,6 +45,8 @@ logs/
 # ===== Environment / secrets =====
 .env
 .env.local
+frontend/.env
+frontend/.env.local
 application-local.properties
 application-prod.properties
 
