@@ -55,6 +55,18 @@ public class PaymentController {
         return ResponseEntity.ok(ApiResponse.success(paymentService.getMyPayments(principal, pageable)));
     }
 
+    @GetMapping("/doctor/me") @PreAuthorize("hasRole('DOCTOR')")
+    public ResponseEntity<ApiResponse<Page<PaymentResponse>>> doctorPayments(
+            @AuthenticationPrincipal UserPrincipal principal, Pageable pageable) {
+        return ResponseEntity.ok(ApiResponse.success(paymentService.getDoctorPayments(principal, pageable)));
+    }
+
+    @GetMapping("/doctor/me/earnings") @PreAuthorize("hasRole('DOCTOR')")
+    public ResponseEntity<ApiResponse<DoctorEarningsResponse>> doctorEarnings(
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return ResponseEntity.ok(ApiResponse.success(paymentService.getDoctorEarnings(principal)));
+    }
+
     @GetMapping("/admin/search") @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<Page<PaymentResponse>>> adminSearch(
             @RequestParam(required=false) String status, @RequestParam(required=false) String method,

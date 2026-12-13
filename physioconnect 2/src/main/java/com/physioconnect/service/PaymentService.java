@@ -134,6 +134,23 @@ public class PaymentService {
     }
 
     @Transactional(readOnly = true)
+    public Page<PaymentResponse> getDoctorPayments(UserPrincipal principal, Pageable pageable) {
+        if (!hasRole(principal, "ROLE_DOCTOR"))
+            throw new BadRequestException("Only doctors can view their payment records");
+        return paymentRepository.findByAppointmentDoctorUserId(principal.getId(), pageable)
+                .map(PaymentResponse::from);
+    }
+
+    @Transactional(readOnly = true)
+    public DoctorEarningsResponse getDoctorEarnings(UserPrincipal principal) {
+        if (!hasRole(principal, "ROLE_DOCTOR"))
+            throw new BadRequestException("Only doctors can view earnings");
+        BigDecimal total = paymentRepository.sumDoctorSuccessfulPayments(principal.getId());
+        long count = paymentRepository.countByAppointmentDoctorUserIdAndStatus(principal.getId(), PaymentStatus.SUCCESS);
+        return new DoctorEarningsResponse(total == null ? BigDecimal.ZERO : total, count);
+    }
+
+    @Transactional(readOnly = true)
     public PaymentResponse getPayment(UserPrincipal principal, Long id) {
         Payment payment = paymentRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Payment not found"));

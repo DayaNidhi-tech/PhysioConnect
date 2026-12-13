@@ -25,6 +25,10 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     @Query("select p from Payment p where p.razorpayOrderId = :orderId")
     Optional<Payment> findByRazorpayOrderIdForUpdate(@Param("orderId") String orderId);
     Page<Payment> findByAppointmentPatientUserId(Long userId, Pageable pageable);
+    Page<Payment> findByAppointmentDoctorUserId(Long userId, Pageable pageable);
+    long countByAppointmentDoctorUserIdAndStatus(Long userId, PaymentStatus status);
+    @Query("select coalesce(sum(p.amount), 0) from Payment p where p.appointment.doctor.user.id = :userId and p.status = com.physioconnect.entity.enums.PaymentStatus.SUCCESS")
+    BigDecimal sumDoctorSuccessfulPayments(@Param("userId") Long userId);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Payment p where p.id = :id")
     Optional<Payment> findByIdForUpdate(@Param("id") Long id);
