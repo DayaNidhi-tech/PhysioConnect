@@ -46,7 +46,7 @@ export default function DoctorAppointmentsPage() {
     <ErrorNotice message={state.error} />
     {state.loading ? <Loading label="Loading assigned appointments..." /> : state.page?.content?.length ? <div className="mt-5 space-y-3">
       <p className="text-sm text-slate-500">{state.page.totalElements} appointment(s)</p>
-      {state.page.content.map((appointment) => <Link key={appointment.appointmentId} to={`/appointments/${appointment.appointmentId}`} className="card block transition hover:border-brand-200">
+      {state.page.content.map((appointment) => <Link key={appointment.appointmentId} to={`/doctor/appointments/${appointment.appointmentId}`} className="card block transition hover:border-brand-200">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div><p className="text-xs font-bold text-brand-700">{appointment.referenceNo}</p><h2 className="mt-1 text-lg font-bold">{appointment.patientName}</h2><p className="mt-1 text-sm text-slate-500">{appointment.serviceName} · {appointment.locationName}</p></div>
           <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700">{appointment.status.replaceAll('_', ' ')}</span>
