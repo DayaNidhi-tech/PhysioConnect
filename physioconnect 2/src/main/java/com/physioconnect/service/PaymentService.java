@@ -206,7 +206,8 @@ public class PaymentService {
             throw new BadRequestException("Invalid Razorpay webhook signature");
 
         JSONObject event = new JSONObject(payload);
-        if (!"payment.captured".equals(event.optString("event"))) return;
+        String eventName = event.optString("event");
+        if (!"payment.captured".equals(eventName) && !"payment.failed".equals(eventName)) return;
         JSONObject paymentEntity = event.getJSONObject("payload")
                 .getJSONObject("payment").getJSONObject("entity");
         String orderId = paymentEntity.getString("order_id");
@@ -220,6 +221,19 @@ public class PaymentService {
         long expectedAmount = payment.getAmount().movePointRight(2).longValueExact();
         if (amountInPaise != expectedAmount || !"INR".equals(currency))
             throw new BadRequestException("Webhook payment amount or currency does not match the order");
+
+        if ("payment.failed".equals(eventName)) {
+            if (payment.getStatus() == PaymentStatus.PENDING) {
+                payment.setRazorpayPaymentId(paymentId);
+                payment.setStatus(PaymentStatus.FAILED);
+                paymentRepository.save(payment);
+                mailService.send(payment.getAppointment().getPatient().getUser().getEmail(),
+                        "Payment unsuccessful - PhysioConnect",
+                        "Payment for appointment " + payment.getAppointment().getReferenceNo()
+                                + " was unsuccessful. You can retry payment while the appointment hold is active.");
+            }
+            return;
+        }
 
         Appointment appointment = payment.getAppointment();
         boolean holdStillValid = appointment.getStatus() == AppointmentStatus.PENDING_PAYMENT
