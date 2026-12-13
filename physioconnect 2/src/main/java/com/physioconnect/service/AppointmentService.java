@@ -238,6 +238,37 @@ public class AppointmentService {
     }
 
     @Transactional(readOnly = true)
+    public Page<AppointmentResponse> searchAdminAppointments(
+            UserPrincipal principal,
+            String status,
+            Long doctorId,
+            Long patientId,
+            Long locationId,
+            LocalDate fromDate,
+            LocalDate toDate,
+            Pageable pageable
+    ) {
+        if (!hasRole(principal, "ROLE_ADMIN")) {
+            throw new BadRequestException("Only administrators can search all appointments");
+        }
+        if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+            throw new BadRequestException("From date cannot be after to date");
+        }
+        AppointmentStatus requestedStatus = null;
+        if (status != null && !status.isBlank()) {
+            requestedStatus = parseStatus(status);
+        }
+        return appointmentRepository.searchAdminAppointments(
+                requestedStatus, doctorId, patientId, locationId, fromDate, toDate, pageable
+        ).map(appointment -> AppointmentResponse.from(
+                appointment,
+                appointment.getStatus() == AppointmentStatus.PENDING_PAYMENT
+                        ? appointment.getSlot().getHeldUntil()
+                        : null
+        ));
+    }
+
+    @Transactional(readOnly = true)
     public AppointmentResponse getAppointment(
             UserPrincipal principal,
             Long appointmentId

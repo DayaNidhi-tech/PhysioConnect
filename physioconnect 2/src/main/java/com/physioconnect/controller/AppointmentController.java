@@ -68,6 +68,25 @@ public class AppointmentController {
         );
     }
 
+    @GetMapping("/admin/search")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<Page<AppointmentResponse>>> searchAdminAppointments(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) Long doctorId,
+            @RequestParam(required = false) Long patientId,
+            @RequestParam(required = false) Long locationId,
+            @RequestParam(required = false) LocalDate fromDate,
+            @RequestParam(required = false) LocalDate toDate,
+            Pageable pageable
+    ) {
+        return ResponseEntity.ok(ApiResponse.success(
+                appointmentService.searchAdminAppointments(
+                        principal, status, doctorId, patientId, locationId, fromDate, toDate, pageable
+                )
+        ));
+    }
+
     @GetMapping("/doctor/me")
     @PreAuthorize("hasRole('DOCTOR')")
     public ResponseEntity<ApiResponse<Page<AppointmentResponse>>> getDoctorAppointments(

@@ -41,6 +41,26 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
             Pageable pageable
     );
 
+    @Query("""
+            select a from Appointment a
+            join a.slot s
+            where (:status is null or a.status = :status)
+              and (:doctorId is null or a.doctor.id = :doctorId)
+              and (:patientId is null or a.patient.id = :patientId)
+              and (:locationId is null or a.location.id = :locationId)
+              and (:fromDate is null or s.slotDate >= :fromDate)
+              and (:toDate is null or s.slotDate <= :toDate)
+            """)
+    Page<Appointment> searchAdminAppointments(
+            AppointmentStatus status,
+            Long doctorId,
+            Long patientId,
+            Long locationId,
+            LocalDate fromDate,
+            LocalDate toDate,
+            Pageable pageable
+    );
+
     List<Appointment> findByPatientIdAndDoctorIdAndStatusIn(
             Long patientId,
             Long doctorId,
