@@ -22,6 +22,15 @@ public class PaymentController {
     private final InvoiceService invoiceService;
     public PaymentController(PaymentService paymentService, InvoiceService invoiceService) { this.paymentService = paymentService; this.invoiceService = invoiceService; }
 
+    @PostMapping("/webhook")
+    public ResponseEntity<Void> webhook(
+            @RequestBody String payload,
+            @RequestHeader("X-Razorpay-Signature") String signature
+    ) {
+        paymentService.handleWebhook(payload, signature);
+        return ResponseEntity.ok().build();
+    }
+
     @PostMapping("/create-order") @PreAuthorize("hasRole('PATIENT')")
     public ResponseEntity<ApiResponse<PaymentOrderResponse>> createOrder(
             @AuthenticationPrincipal UserPrincipal principal, @Valid @RequestBody CreatePaymentOrderRequest request) {

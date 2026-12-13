@@ -39,15 +39,18 @@ public class PaymentService {
     private final MailService mailService;
     private final String razorpayKeyId;
     private final String razorpayKeySecret;
+    private final String razorpayWebhookSecret;
 
     public PaymentService(AppointmentRepository appointmentRepository, PaymentRepository paymentRepository, MailService mailService,
             @Value("${app.razorpay.key-id:}") String razorpayKeyId,
-            @Value("${app.razorpay.key-secret:}") String razorpayKeySecret) {
+            @Value("${app.razorpay.key-secret:}") String razorpayKeySecret,
+            @Value("${app.razorpay.webhook-secret:}") String razorpayWebhookSecret) {
         this.appointmentRepository = appointmentRepository;
         this.paymentRepository = paymentRepository;
         this.mailService = mailService;
         this.razorpayKeyId = razorpayKeyId;
         this.razorpayKeySecret = razorpayKeySecret;
+        this.razorpayWebhookSecret = razorpayWebhookSecret;
     }
 
     @Transactional
@@ -168,6 +171,60 @@ public class PaymentService {
             throw new BadRequestException("Only pending payments can be settled");
         payment.setStatus(PaymentStatus.SUCCESS);
         return PaymentResponse.from(paymentRepository.save(payment));
+    }
+
+    @Transactional
+    public void handleWebhook(String payload, String signature) {
+        if (razorpayWebhookSecret.isBlank())
+            throw new BadRequestException("Razorpay webhook secret is not configured");
+        String expected = hmac(payload, razorpayWebhookSecret);
+        if (signature == null || !MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8),
+                signature.getBytes(StandardCharsets.UTF_8)))
+            throw new BadRequestException("Invalid Razorpay webhook signature");
+
+        JSONObject event = new JSONObject(payload);
+        if (!"payment.captured".equals(event.optString("event"))) return;
+        JSONObject paymentEntity = event.getJSONObject("payload")
+                .getJSONObject("payment").getJSONObject("entity");
+        String orderId = paymentEntity.getString("order_id");
+        String paymentId = paymentEntity.getString("id");
+        long amountInPaise = paymentEntity.getLong("amount");
+        String currency = paymentEntity.optString("currency", "INR");
+
+        Payment payment = paymentRepository.findByRazorpayOrderIdForUpdate(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment order not found"));
+        if (payment.getStatus() == PaymentStatus.SUCCESS || payment.getStatus() == PaymentStatus.REFUNDED) return;
+        long expectedAmount = payment.getAmount().movePointRight(2).longValueExact();
+        if (amountInPaise != expectedAmount || !"INR".equals(currency))
+            throw new BadRequestException("Webhook payment amount or currency does not match the order");
+
+        Appointment appointment = payment.getAppointment();
+        boolean holdStillValid = appointment.getStatus() == AppointmentStatus.PENDING_PAYMENT
+                && appointment.getSlot().getStatus() == SlotStatus.HELD
+                && appointment.getSlot().getHeldUntil() != null
+                && appointment.getSlot().getHeldUntil().isAfter(LocalDateTime.now());
+
+        payment.setRazorpayPaymentId(paymentId);
+        if (holdStillValid) {
+            payment.setStatus(PaymentStatus.SUCCESS);
+            paymentRepository.save(payment);
+            confirmAppointment(appointment);
+            return;
+        }
+
+        try {
+            RazorpayClient client = new RazorpayClient(razorpayKeyId, razorpayKeySecret);
+            JSONObject refundRequest = new JSONObject();
+            refundRequest.put("amount", expectedAmount);
+            refundRequest.put("speed", "normal");
+            refundRequest.put("receipt", "EXPIRED-" + appointment.getReferenceNo());
+            com.razorpay.Refund refund = client.payments.refund(paymentId, refundRequest);
+            payment.setRazorpayRefundId(String.valueOf(refund.get("id")));
+            payment.setStatus(PaymentStatus.REFUNDED);
+            paymentRepository.save(payment);
+        } catch (RazorpayException ex) {
+            throw new BadRequestException("Captured payment could not be refunded automatically; webhook will be retried");
+        }
     }
 
     @Transactional

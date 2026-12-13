@@ -21,6 +21,9 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     @Query("select sum(p.amount) from Payment p where p.status = com.physioconnect.entity.enums.PaymentStatus.SUCCESS")
     BigDecimal sumSuccessfulPayments();
     Optional<Payment> findByRazorpayOrderId(String razorpayOrderId);
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select p from Payment p where p.razorpayOrderId = :orderId")
+    Optional<Payment> findByRazorpayOrderIdForUpdate(@Param("orderId") String orderId);
     Page<Payment> findByAppointmentPatientUserId(Long userId, Pageable pageable);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select p from Payment p where p.id = :id")
