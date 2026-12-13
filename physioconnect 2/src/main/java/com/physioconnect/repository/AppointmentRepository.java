@@ -12,12 +12,15 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 public interface AppointmentRepository extends JpaRepository<Appointment, Long> {
     Optional<Appointment> findByReferenceNo(String referenceNo);
+    List<Appointment> findByStatusAndSlot_HeldUntilBefore(AppointmentStatus status, LocalDateTime now);
+    List<Appointment> findByStatusAndSlot_SlotDateBetween(AppointmentStatus status, LocalDate from, LocalDate to);
     long countByStatus(AppointmentStatus status);
 
     @Query("""
