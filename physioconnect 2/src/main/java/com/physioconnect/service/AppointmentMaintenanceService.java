@@ -6,6 +6,8 @@ import com.physioconnect.entity.enums.AppointmentStatus;
 import com.physioconnect.entity.enums.PaymentStatus;
 import com.physioconnect.entity.enums.SlotStatus;
 import com.physioconnect.repository.AppointmentRepository;
+import com.physioconnect.repository.AppointmentStatusHistoryRepository;
+import com.physioconnect.entity.AppointmentStatusHistory;
 import com.physioconnect.repository.PaymentRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -21,8 +23,9 @@ public class AppointmentMaintenanceService {
     private final AppointmentRepository appointments;
     private final PaymentRepository payments;
     private final MailService mailService;
-    public AppointmentMaintenanceService(AppointmentRepository appointments, PaymentRepository payments, MailService mailService) {
-        this.appointments=appointments; this.payments=payments; this.mailService=mailService;
+    private final AppointmentStatusHistoryRepository historyRepository;
+    public AppointmentMaintenanceService(AppointmentRepository appointments, PaymentRepository payments, MailService mailService, AppointmentStatusHistoryRepository historyRepository) {
+        this.appointments=appointments; this.payments=payments; this.mailService=mailService; this.historyRepository=historyRepository;
     }
 
     @Scheduled(fixedDelay = 60000)
@@ -30,6 +33,10 @@ public class AppointmentMaintenanceService {
     public void releaseExpiredPaymentHolds() {
         List<Appointment> expired=appointments.findByStatusAndSlot_HeldUntilBefore(AppointmentStatus.PENDING_PAYMENT,LocalDateTime.now());
         for(Appointment a:expired) {
+            historyRepository.save(AppointmentStatusHistory.builder()
+                    .appointment(a).previousStatus(AppointmentStatus.PENDING_PAYMENT.name())
+                    .newStatus(AppointmentStatus.CANCELLED.name()).action("HOLD_EXPIRED")
+                    .notes("Payment hold expired automatically").build());
             a.setStatus(AppointmentStatus.CANCELLED);
             a.getSlot().setStatus(SlotStatus.AVAILABLE);
             a.getSlot().setHeldUntil(null);

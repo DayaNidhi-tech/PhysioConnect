@@ -13,6 +13,8 @@ import com.physioconnect.entity.enums.SlotStatus;
 import com.physioconnect.exception.BadRequestException;
 import com.physioconnect.exception.ResourceNotFoundException;
 import com.physioconnect.repository.AppointmentRepository;
+import com.physioconnect.repository.AppointmentStatusHistoryRepository;
+import com.physioconnect.entity.AppointmentStatusHistory;
 import com.physioconnect.repository.PaymentRepository;
 import com.physioconnect.security.UserPrincipal;
 import org.json.JSONObject;
@@ -37,17 +39,19 @@ public class PaymentService {
     private final AppointmentRepository appointmentRepository;
     private final PaymentRepository paymentRepository;
     private final MailService mailService;
+    private final AppointmentStatusHistoryRepository historyRepository;
     private final String razorpayKeyId;
     private final String razorpayKeySecret;
     private final String razorpayWebhookSecret;
 
-    public PaymentService(AppointmentRepository appointmentRepository, PaymentRepository paymentRepository, MailService mailService,
+    public PaymentService(AppointmentRepository appointmentRepository, PaymentRepository paymentRepository, MailService mailService, AppointmentStatusHistoryRepository historyRepository,
             @Value("${app.razorpay.key-id:}") String razorpayKeyId,
             @Value("${app.razorpay.key-secret:}") String razorpayKeySecret,
             @Value("${app.razorpay.webhook-secret:}") String razorpayWebhookSecret) {
         this.appointmentRepository = appointmentRepository;
         this.paymentRepository = paymentRepository;
         this.mailService = mailService;
+        this.historyRepository = historyRepository;
         this.razorpayKeyId = razorpayKeyId;
         this.razorpayKeySecret = razorpayKeySecret;
         this.razorpayWebhookSecret = razorpayWebhookSecret;
@@ -276,10 +280,19 @@ public class PaymentService {
     }
 
     private void confirmAppointment(Appointment appointment) {
+        AppointmentStatus previousStatus = appointment.getStatus();
         appointment.setStatus(AppointmentStatus.CONFIRMED);
         appointment.getSlot().setStatus(SlotStatus.BOOKED);
         appointment.getSlot().setHeldUntil(null);
         appointmentRepository.save(appointment);
+        historyRepository.save(AppointmentStatusHistory.builder()
+                .appointment(appointment)
+                .previousStatus(previousStatus.name())
+                .newStatus(AppointmentStatus.CONFIRMED.name())
+                .action("PAYMENT_CONFIRMED")
+                .actorUserId(appointment.getPatient().getUser().getId())
+                .notes("Appointment confirmed after successful payment or Pay-at-Clinic selection")
+                .build());
         String appointmentInfo = appointment.getReferenceNo() + " on " + appointment.getSlot().getSlotDate()
                 + " at " + appointment.getSlot().getStartTime() + " (" + appointment.getLocation().getName() + ")";
         mailService.send(appointment.getPatient().getUser().getEmail(), "Appointment confirmed - PhysioConnect",

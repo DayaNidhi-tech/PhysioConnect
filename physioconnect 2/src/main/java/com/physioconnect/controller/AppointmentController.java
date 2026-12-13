@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/appointments")
@@ -99,6 +100,13 @@ public class AppointmentController {
         return ResponseEntity.ok(ApiResponse.success(
                 appointmentService.getDoctorAppointments(principal, status, fromDate, toDate, pageable)
         ));
+    }
+
+    @GetMapping("/{id}/history")
+    @PreAuthorize("hasAnyRole('PATIENT','DOCTOR','ADMIN')")
+    public ResponseEntity<ApiResponse<List<AppointmentHistoryResponse>>> getAppointmentHistory(
+            @AuthenticationPrincipal UserPrincipal principal, @PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.success(appointmentService.getAppointmentHistory(principal,id)));
     }
 
     @GetMapping("/{id}")

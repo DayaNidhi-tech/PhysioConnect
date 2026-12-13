@@ -15,6 +15,9 @@ import com.physioconnect.entity.enums.SlotStatus;
 import com.physioconnect.exception.BadRequestException;
 import com.physioconnect.exception.ResourceNotFoundException;
 import com.physioconnect.repository.AppointmentRepository;
+import com.physioconnect.repository.AppointmentStatusHistoryRepository;
+import com.physioconnect.entity.AppointmentStatusHistory;
+import com.physioconnect.dto.AppointmentHistoryResponse;
 import com.physioconnect.repository.DoctorRepository;
 import com.physioconnect.repository.LocationRepository;
 import com.physioconnect.repository.PatientRepository;
@@ -47,6 +50,7 @@ public class AppointmentService {
     private final PhysioServiceRepository physioServiceRepository;
     private final TimeSlotRepository timeSlotRepository;
     private final MailService mailService;
+    private final AppointmentStatusHistoryRepository historyRepository;
 
     public AppointmentService(
             AppointmentRepository appointmentRepository,
@@ -55,7 +59,8 @@ public class AppointmentService {
             LocationRepository locationRepository,
             PhysioServiceRepository physioServiceRepository,
             TimeSlotRepository timeSlotRepository,
-            MailService mailService
+            MailService mailService,
+            AppointmentStatusHistoryRepository historyRepository
     ) {
         this.appointmentRepository = appointmentRepository;
         this.patientRepository = patientRepository;
@@ -64,6 +69,7 @@ public class AppointmentService {
         this.physioServiceRepository = physioServiceRepository;
         this.timeSlotRepository = timeSlotRepository;
         this.mailService = mailService;
+        this.historyRepository = historyRepository;
     }
 
     @Transactional
@@ -173,6 +179,7 @@ public class AppointmentService {
         appointment = appointmentRepository.save(appointment);
         appointment.setReferenceNo(generateReferenceNo(appointment.getId()));
         appointment = appointmentRepository.save(appointment);
+        recordHistory(appointment, null, AppointmentStatus.PENDING_PAYMENT, "BOOKED", principal.getId(), "Slot held pending payment");
 
         return AppointmentResponse.from(appointment, holdExpiresAt);
     }
@@ -303,9 +310,11 @@ public class AppointmentService {
         ensureCancellable(appointment);
         ensureCancellationWindow(getScheduledAt(appointment));
 
+        AppointmentStatus previousStatus = appointment.getStatus();
         releaseSlot(appointment.getSlot());
         appointment.setStatus(AppointmentStatus.CANCELLED);
         appointment = appointmentRepository.save(appointment);
+        recordHistory(appointment, previousStatus, AppointmentStatus.CANCELLED, "CANCELLED", principal.getId(), "Cancelled by patient");
         mailService.send(appointment.getPatient().getUser().getEmail(), "Appointment cancelled - PhysioConnect",
                 "Your appointment " + appointment.getReferenceNo() + " has been cancelled.");
 
@@ -403,10 +412,12 @@ public class AppointmentService {
 
         timeSlotRepository.save(newSlot);
 
+        AppointmentStatus rescheduledStatus = appointment.getStatus();
         appointment.setSlot(newSlot);
         appointment.setLocation(newSlot.getLocation());
         appointment.setRescheduleCount(appointment.getRescheduleCount() + 1);
         appointment = appointmentRepository.save(appointment);
+        recordHistory(appointment, rescheduledStatus, rescheduledStatus, "RESCHEDULED", principal.getId(), "Appointment moved to slot " + newSlot.getId());
         String newSlotTime = appointment.getSlot().getSlotDate() + " " + appointment.getSlot().getStartTime();
         mailService.send(appointment.getPatient().getUser().getEmail(), "Appointment rescheduled - PhysioConnect",
                 "Your appointment " + appointment.getReferenceNo() + " has been rescheduled to " + newSlotTime + ".");
@@ -444,10 +455,34 @@ public class AppointmentService {
             throw new BadRequestException("Appointment status can only be updated after the scheduled time");
         }
 
+        AppointmentStatus previousStatus = appointment.getStatus();
         appointment.setStatus(newStatus);
         appointment = appointmentRepository.save(appointment);
+        recordHistory(appointment, previousStatus, newStatus, newStatus.name(), principal.getId(), "Appointment status updated");
 
         return AppointmentResponse.from(appointment, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AppointmentHistoryResponse> getAppointmentHistory(UserPrincipal principal, Long appointmentId) {
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Appointment not found"));
+        if (!canView(principal, appointment))
+            throw new BadRequestException("You are not authorized to view this appointment history");
+        return historyRepository.findByAppointmentIdOrderByCreatedAtDesc(appointmentId)
+                .stream().map(AppointmentHistoryResponse::from).toList();
+    }
+
+    private void recordHistory(Appointment appointment, AppointmentStatus previousStatus,
+            AppointmentStatus newStatus, String action, Long actorUserId, String notes) {
+        historyRepository.save(AppointmentStatusHistory.builder()
+                .appointment(appointment)
+                .previousStatus(previousStatus == null ? null : previousStatus.name())
+                .newStatus(newStatus == null ? null : newStatus.name())
+                .action(action)
+                .actorUserId(actorUserId)
+                .notes(notes)
+                .build());
     }
 
     private void ensurePatientOwnsAppointment(UserPrincipal principal, Appointment appointment) {
