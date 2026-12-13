@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -23,6 +24,22 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     Page<Appointment> findByPatientId(Long patientId, Pageable pageable);
     Page<Appointment> findByPatientIdAndStatus(Long patientId, AppointmentStatus status, Pageable pageable);
     Page<Appointment> findByDoctorIdAndStatus(Long doctorId, AppointmentStatus status, Pageable pageable);
+
+    @Query("""
+            select a from Appointment a
+            join a.slot s
+            where a.doctor.user.id = :userId
+              and (:status is null or a.status = :status)
+              and (:fromDate is null or s.slotDate >= :fromDate)
+              and (:toDate is null or s.slotDate <= :toDate)
+            """)
+    Page<Appointment> findDoctorAppointments(
+            Long userId,
+            AppointmentStatus status,
+            LocalDate fromDate,
+            LocalDate toDate,
+            Pageable pageable
+    );
 
     List<Appointment> findByPatientIdAndDoctorIdAndStatusIn(
             Long patientId,

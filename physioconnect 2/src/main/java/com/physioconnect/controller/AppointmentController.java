@@ -23,6 +23,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.time.LocalDate;
+
 @RestController
 @RequestMapping("/api/v1/appointments")
 public class AppointmentController {
@@ -64,6 +66,20 @@ public class AppointmentController {
                         appointmentService.getMyAppointments(principal, status, pageable)
                 )
         );
+    }
+
+    @GetMapping("/doctor/me")
+    @PreAuthorize("hasRole('DOCTOR')")
+    public ResponseEntity<ApiResponse<Page<AppointmentResponse>>> getDoctorAppointments(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) LocalDate fromDate,
+            @RequestParam(required = false) LocalDate toDate,
+            Pageable pageable
+    ) {
+        return ResponseEntity.ok(ApiResponse.success(
+                appointmentService.getDoctorAppointments(principal, status, fromDate, toDate, pageable)
+        ));
     }
 
     @GetMapping("/{id}")

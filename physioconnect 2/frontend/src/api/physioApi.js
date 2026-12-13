@@ -21,6 +21,7 @@ export const appointmentApi = {
   create: (payload) => unwrap(client.post('/appointments', payload)),
   mine: (params) => unwrap(client.get('/appointments/me', { params })),
   get: (id) => unwrap(client.get(`/appointments/${id}`)),
+  doctorMine: (params) => unwrap(client.get('/appointments/doctor/me', { params })),
   cancel: (id) => unwrap(client.patch(`/appointments/${id}/cancel`)),
 }
 

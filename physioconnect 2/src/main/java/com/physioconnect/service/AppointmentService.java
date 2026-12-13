@@ -27,6 +27,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
@@ -199,6 +200,36 @@ public class AppointmentService {
         }
 
         return appointments.map(appointment -> AppointmentResponse.from(
+                appointment,
+                appointment.getStatus() == AppointmentStatus.PENDING_PAYMENT
+                        ? appointment.getSlot().getHeldUntil()
+                        : null
+        ));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<AppointmentResponse> getDoctorAppointments(
+            UserPrincipal principal,
+            String status,
+            LocalDate fromDate,
+            LocalDate toDate,
+            Pageable pageable
+    ) {
+        if (!hasRole(principal, "ROLE_DOCTOR")) {
+            throw new BadRequestException("Only doctors can access assigned appointments");
+        }
+        if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
+            throw new BadRequestException("From date cannot be after to date");
+        }
+
+        AppointmentStatus requestedStatus = null;
+        if (status != null && !status.isBlank()) {
+            requestedStatus = parseStatus(status);
+        }
+
+        return appointmentRepository.findDoctorAppointments(
+                principal.getId(), requestedStatus, fromDate, toDate, pageable
+        ).map(appointment -> AppointmentResponse.from(
                 appointment,
                 appointment.getStatus() == AppointmentStatus.PENDING_PAYMENT
                         ? appointment.getSlot().getHeldUntil()
