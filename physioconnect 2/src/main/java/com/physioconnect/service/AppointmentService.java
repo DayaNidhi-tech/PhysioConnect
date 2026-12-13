@@ -46,6 +46,7 @@ public class AppointmentService {
     private final LocationRepository locationRepository;
     private final PhysioServiceRepository physioServiceRepository;
     private final TimeSlotRepository timeSlotRepository;
+    private final MailService mailService;
 
     public AppointmentService(
             AppointmentRepository appointmentRepository,
@@ -53,7 +54,8 @@ public class AppointmentService {
             DoctorRepository doctorRepository,
             LocationRepository locationRepository,
             PhysioServiceRepository physioServiceRepository,
-            TimeSlotRepository timeSlotRepository
+            TimeSlotRepository timeSlotRepository,
+            MailService mailService
     ) {
         this.appointmentRepository = appointmentRepository;
         this.patientRepository = patientRepository;
@@ -61,6 +63,7 @@ public class AppointmentService {
         this.locationRepository = locationRepository;
         this.physioServiceRepository = physioServiceRepository;
         this.timeSlotRepository = timeSlotRepository;
+        this.mailService = mailService;
     }
 
     @Transactional
@@ -303,6 +306,8 @@ public class AppointmentService {
         releaseSlot(appointment.getSlot());
         appointment.setStatus(AppointmentStatus.CANCELLED);
         appointment = appointmentRepository.save(appointment);
+        mailService.send(appointment.getPatient().getUser().getEmail(), "Appointment cancelled - PhysioConnect",
+                "Your appointment " + appointment.getReferenceNo() + " has been cancelled.");
 
         return AppointmentResponse.from(appointment, null);
     }
@@ -402,6 +407,9 @@ public class AppointmentService {
         appointment.setLocation(newSlot.getLocation());
         appointment.setRescheduleCount(appointment.getRescheduleCount() + 1);
         appointment = appointmentRepository.save(appointment);
+        String newSlotTime = appointment.getSlot().getSlotDate() + " " + appointment.getSlot().getStartTime();
+        mailService.send(appointment.getPatient().getUser().getEmail(), "Appointment rescheduled - PhysioConnect",
+                "Your appointment " + appointment.getReferenceNo() + " has been rescheduled to " + newSlotTime + ".");
 
         LocalDateTime holdExpiresAt = appointment.getStatus() == AppointmentStatus.PENDING_PAYMENT
                 ? newSlot.getHeldUntil()

@@ -18,6 +18,7 @@ import java.util.Optional;
 public interface AppointmentRepository extends JpaRepository<Appointment, Long> {
     Optional<Appointment> findByReferenceNo(String referenceNo);
     long countByStatus(AppointmentStatus status);
+    List<Appointment> findBySlot_SlotDateBetween(LocalDate fromDate, LocalDate toDate);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from Appointment a where a.id = :id")

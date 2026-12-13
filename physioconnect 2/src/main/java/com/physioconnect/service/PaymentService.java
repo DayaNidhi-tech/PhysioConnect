@@ -36,14 +36,16 @@ import java.util.HexFormat;
 public class PaymentService {
     private final AppointmentRepository appointmentRepository;
     private final PaymentRepository paymentRepository;
+    private final MailService mailService;
     private final String razorpayKeyId;
     private final String razorpayKeySecret;
 
-    public PaymentService(AppointmentRepository appointmentRepository, PaymentRepository paymentRepository,
+    public PaymentService(AppointmentRepository appointmentRepository, PaymentRepository paymentRepository, MailService mailService,
             @Value("${app.razorpay.key-id:}") String razorpayKeyId,
             @Value("${app.razorpay.key-secret:}") String razorpayKeySecret) {
         this.appointmentRepository = appointmentRepository;
         this.paymentRepository = paymentRepository;
+        this.mailService = mailService;
         this.razorpayKeyId = razorpayKeyId;
         this.razorpayKeySecret = razorpayKeySecret;
     }
@@ -173,6 +175,12 @@ public class PaymentService {
         appointment.getSlot().setStatus(SlotStatus.BOOKED);
         appointment.getSlot().setHeldUntil(null);
         appointmentRepository.save(appointment);
+        String appointmentInfo = appointment.getReferenceNo() + " on " + appointment.getSlot().getSlotDate()
+                + " at " + appointment.getSlot().getStartTime() + " (" + appointment.getLocation().getName() + ")";
+        mailService.send(appointment.getPatient().getUser().getEmail(), "Appointment confirmed - PhysioConnect",
+                "Your appointment is confirmed: " + appointmentInfo + ".");
+        mailService.send(appointment.getDoctor().getUser().getEmail(), "New confirmed appointment - PhysioConnect",
+                "A patient appointment has been confirmed: " + appointmentInfo + ".");
     }
     private void ensurePendingAndHeld(Appointment a) {
         if (a.getStatus() != AppointmentStatus.PENDING_PAYMENT)

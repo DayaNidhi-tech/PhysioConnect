@@ -17,6 +17,7 @@ import java.util.List;
 
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
     Optional<Payment> findByAppointmentId(Long appointmentId);
+    List<Payment> findByCreatedAtBetween(LocalDateTime fromDate, LocalDateTime toDate);
     @Query("select sum(p.amount) from Payment p where p.status = com.physioconnect.entity.enums.PaymentStatus.SUCCESS")
     BigDecimal sumSuccessfulPayments();
     Optional<Payment> findByRazorpayOrderId(String razorpayOrderId);
