@@ -2,6 +2,10 @@ package com.physioconnect.service;
 
 import com.physioconnect.entity.Appointment;
 import com.physioconnect.entity.Patient;
+import com.physioconnect.entity.TimeSlot;
+import com.physioconnect.entity.enums.SlotStatus;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import com.physioconnect.entity.User;
 import com.physioconnect.entity.enums.AppointmentStatus;
 import com.physioconnect.entity.enums.Role;
@@ -59,6 +63,40 @@ class PaymentServiceTest {
     @Test
     void rejectsPaymentForAppointmentThatIsNotPending() {
         Appointment appointment = appointment(100L, 10L, AppointmentStatus.CONFIRMED);
+        when(appointmentRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(appointment));
+
+        assertThrows(BadRequestException.class,
+                () -> paymentService.createOrder(principal(10L, Role.PATIENT), 100L));
+
+        verifyNoInteractions(paymentRepository, timeSlotRepository);
+    }
+
+    @Test
+    void rejectsOrderWhenAppointmentSlotHoldHasExpired() {
+        Appointment appointment = appointment(100L, 10L, AppointmentStatus.PENDING_PAYMENT);
+        appointment.setAmount(new BigDecimal("100.00"));
+        appointment.setSlot(TimeSlot.builder()
+                .id(30L)
+                .status(SlotStatus.HELD)
+                .heldUntil(LocalDateTime.now().minusSeconds(1))
+                .build());
+        when(appointmentRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(appointment));
+
+        assertThrows(BadRequestException.class,
+                () -> paymentService.createOrder(principal(10L, Role.PATIENT), 100L));
+
+        verifyNoInteractions(paymentRepository, timeSlotRepository);
+    }
+
+    @Test
+    void rejectsZeroValueAppointmentBeforeCreatingPaymentOrder() {
+        Appointment appointment = appointment(100L, 10L, AppointmentStatus.PENDING_PAYMENT);
+        appointment.setAmount(BigDecimal.ZERO);
+        appointment.setSlot(TimeSlot.builder()
+                .id(30L)
+                .status(SlotStatus.HELD)
+                .heldUntil(LocalDateTime.now().plusMinutes(5))
+                .build());
         when(appointmentRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(appointment));
 
         assertThrows(BadRequestException.class,
