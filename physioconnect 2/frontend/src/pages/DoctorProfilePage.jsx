@@ -6,7 +6,16 @@ import { ErrorNotice, Loading } from '../components/PageState'
 
 export default function DoctorProfilePage() {
   const { doctorId } = useParams(); const [params] = useSearchParams(); const [state, setState] = useState({ loading: true, error: '', doctor: null, services: [], locations: [], reviews: [] })
-  useEffect(() => { Promise.all([catalogApi.doctor(doctorId), catalogApi.services(), catalogApi.locations(), reviewApi.doctorReviews(doctorId, { size: 8, sort: 'createdAt,desc' })]).then(([doctor, services, locations, reviewPage]) => setState({ loading: false, error: '', doctor, services, locations, reviews: reviewPage.content || [] })).catch((err) => setState((old) => ({ ...old, loading: false, error: errorMessage(err) }))) }, [doctorId])
+  useEffect(() => {
+    Promise.all([
+      catalogApi.doctor(doctorId),
+      catalogApi.services(),
+      catalogApi.locations(),
+      reviewApi.doctorReviews(doctorId, { size: 8, sort: 'createdAt,desc' }).catch(() => ({ content: [] })),
+    ]).then(([doctor, services, locations, reviewPage]) => {
+      setState({ loading: false, error: '', doctor, services, locations, reviews: reviewPage.content || [] })
+    }).catch((err) => setState((old) => ({ ...old, loading: false, error: errorMessage(err) })))
+  }, [doctorId])
   if (state.loading) return <Loading label="Loading doctor profile..." />
   if (state.error) return <ErrorNotice message={state.error} />
   const { doctor, services, locations, reviews } = state; const serviceNames = services.filter((item) => doctor.serviceIds.includes(item.id)).map((item) => item.name); const locationNames = locations.filter((item) => doctor.locationIds.includes(item.id)).map((item) => `${item.name}, ${item.city}`); const bookingQuery = new URLSearchParams(); if (params.get('serviceId')) bookingQuery.set('serviceId', params.get('serviceId')); if (params.get('locationId')) bookingQuery.set('locationId', params.get('locationId'))
