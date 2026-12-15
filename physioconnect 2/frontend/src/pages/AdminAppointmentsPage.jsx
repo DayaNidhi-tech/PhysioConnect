@@ -7,13 +7,13 @@ const statuses = ['', 'PENDING_PAYMENT', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 
 
 export default function AdminAppointmentsPage() {
   const requestId = useRef(0)
-  const [state, setState] = useState({ loading: true, error: '', appointments: [], status: '' })
-  const load = async (status = state.status) => {
+  const [state, setState] = useState({ loading: true, error: '', appointments: [], status: '', page: 0, totalPages: 0 })
+  const load = async (status = state.status, pageNumber = state.page) => {
     const currentRequest = ++requestId.current
     setState((old) => ({ ...old, loading: true, error: '' }))
     try {
-      const page = await adminApi.appointments({ status: status || undefined, size: 50, sort: 'createdAt,desc' })
-      if (currentRequest === requestId.current) setState((old) => ({ ...old, loading: false, appointments: page.content || [] }))
+      const page = await adminApi.appointments({ status: status || undefined, page: pageNumber, size: 20, sort: 'createdAt,desc' })
+      if (currentRequest === requestId.current) setState((old) => ({ ...old, loading: false, appointments: page.content || [], page: page.number || 0, totalPages: page.totalPages || 0 }))
     } catch (error) {
       if (currentRequest === requestId.current) setState((old) => ({ ...old, loading: false, error: errorMessage(error) }))
     }
@@ -21,7 +21,7 @@ export default function AdminAppointmentsPage() {
   useEffect(() => { load(''); return () => { requestId.current++ } }, [])
   return <div className="space-y-6">
     <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="font-semibold text-brand-700">ADMINISTRATION</p><h1 className="mt-1 text-3xl font-bold">Appointments</h1><p className="mt-2 text-sm text-slate-500">Review bookings, patient visit context, and appointment progress.</p></div>
-      <select className="field max-w-xs" value={state.status} onChange={(e) => { setState((old) => ({ ...old, status: e.target.value })); load(e.target.value) }}>{statuses.map((s) => <option key={s} value={s}>{s ? s.replaceAll('_', ' ') : 'All statuses'}</option>)}</select>
+      <select className="field max-w-xs" value={state.status} onChange={(e) => { setState((old) => ({ ...old, status: e.target.value, page: 0 })); load(e.target.value, 0) }}>{statuses.map((s) => <option key={s} value={s}>{s ? s.replaceAll('_', ' ') : 'All statuses'}</option>)}</select>
     </div>
     <ErrorNotice message={state.error} />
     {state.loading ? <Loading label="Loading appointments..." /> : !state.appointments.length ? <EmptyState title="No appointments found" message="Appointments matching this filter will appear here." /> :
