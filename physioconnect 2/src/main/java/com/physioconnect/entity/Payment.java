@@ -3,7 +3,6 @@ package com.physioconnect.entity;
 import com.physioconnect.entity.enums.PaymentStatus;
 import jakarta.persistence.*;
 import lombok.*;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -15,7 +14,6 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @Builder
 public class Payment {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "payment_id")
@@ -31,9 +29,14 @@ public class Payment {
     @Column(name = "razorpay_payment_id", length = 100)
     private String razorpayPaymentId;
 
-    // Never return this field in API responses
     @Column(name = "razorpay_signature", length = 255)
     private String razorpaySignature;
+
+    @Column(name = "refund_id", length = 100)
+    private String refundId;
+
+    @Column(name = "refund_status", length = 30)
+    private String refundStatus;
 
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal amount;

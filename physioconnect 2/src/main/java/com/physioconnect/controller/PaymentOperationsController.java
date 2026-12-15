@@ -17,40 +17,32 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/payments")
 public class PaymentOperationsController {
     private final PaymentOperationsService paymentOperationsService;
-
     public PaymentOperationsController(PaymentOperationsService paymentOperationsService) {
         this.paymentOperationsService = paymentOperationsService;
     }
-
     @PostMapping("/pay-at-clinic")
     @PreAuthorize("hasRole('PATIENT')")
     public ResponseEntity<ApiResponse<AdminPaymentResponse>> payAtClinic(
             @AuthenticationPrincipal UserPrincipal principal,
             @Valid @RequestBody CreatePaymentOrderRequest request
     ) {
-        return ResponseEntity.ok(ApiResponse.success(
-                paymentOperationsService.payAtClinic(principal, request.appointmentId())
-        ));
+        return ResponseEntity.ok(ApiResponse.success(paymentOperationsService.payAtClinic(principal, request.appointmentId())));
     }
-
     @GetMapping("/admin")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<Page<AdminPaymentResponse>>> getAdminPayments(
-            @RequestParam(required = false) String status,
-            Pageable pageable
+            @RequestParam(required = false) String status, Pageable pageable
     ) {
-        return ResponseEntity.ok(ApiResponse.success(
-                paymentOperationsService.getAdminPayments(status, pageable)
-        ));
+        return ResponseEntity.ok(ApiResponse.success(paymentOperationsService.getAdminPayments(status, pageable)));
     }
-
     @PatchMapping("/admin/{paymentId}/settle")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ApiResponse<AdminPaymentResponse>> settlePayAtClinic(
-            @PathVariable Long paymentId
-    ) {
-        return ResponseEntity.ok(ApiResponse.success(
-                paymentOperationsService.settlePayAtClinic(paymentId)
-        ));
+    public ResponseEntity<ApiResponse<AdminPaymentResponse>> settlePayAtClinic(@PathVariable Long paymentId) {
+        return ResponseEntity.ok(ApiResponse.success(paymentOperationsService.settlePayAtClinic(paymentId)));
+    }
+    @PatchMapping("/admin/{paymentId}/refund")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<AdminPaymentResponse>> refundOnlinePayment(@PathVariable Long paymentId) {
+        return ResponseEntity.ok(ApiResponse.success(paymentOperationsService.refundOnlinePayment(paymentId)));
     }
 }

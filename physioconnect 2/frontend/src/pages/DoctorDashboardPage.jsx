@@ -4,7 +4,7 @@ import { catalogApi, doctorApi, appointmentApi } from '../api/physioApi'
 import { errorMessage } from '../api/client'
 import { EmptyState, ErrorNotice, Loading } from '../components/PageState'
 
-export default function DoctorDashboardPage() {
+const hasAppointmentStarted = (appointment) => new Date(\`${appointment.slotDate}T${appointment.startTime}\`) <= new Date()\n\nexport default function DoctorDashboardPage() {
   const [state, setState] = useState({ loading: true, error: '', availability: [], breaks: [], holidays: [], locations: [], appointments: [], updating: null })
   const load = async () => {
     try {
@@ -34,7 +34,7 @@ export default function DoctorDashboardPage() {
         <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase text-brand-700">{a.referenceNo}</p><h3 className="mt-1 text-lg font-bold">{a.patientName}</h3><p className="mt-1 text-sm text-slate-500">{a.serviceName} · {a.slotDate} · {a.startTime?.slice(0, 5)}–{a.endTime?.slice(0, 5)}</p><p className="mt-1 text-sm text-slate-500">{a.locationName} · {a.patientPhone || 'No phone provided'}</p></div><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold">{a.status.replaceAll('_', ' ')}</span></div>
         {a.reasonForVisit && <p className="mt-4 text-sm"><strong>Reason for visit:</strong> {a.reasonForVisit}</p>}
         {a.medicalHistoryNotes && <div className="mt-3 rounded-xl bg-amber-50 p-3"><p className="text-xs font-bold uppercase text-amber-800">Medical history notes</p><p className="mt-1 whitespace-pre-wrap text-sm text-amber-950">{a.medicalHistoryNotes}</p></div>}
-        {a.status === 'CONFIRMED' && <div className="mt-4 flex flex-wrap gap-2"><button disabled={state.updating === a.appointmentId} onClick={() => updateStatus(a.appointmentId, 'COMPLETED')} className="btn-primary">Mark completed</button><button disabled={state.updating === a.appointmentId} onClick={() => updateStatus(a.appointmentId, 'NO_SHOW')} className="btn border border-slate-200 bg-white text-slate-700">Mark no-show</button></div>}
+        {a.status === 'CONFIRMED' && hasAppointmentStarted(a) && <div className="mt-4 flex flex-wrap gap-2"><button disabled={state.updating === a.appointmentId} onClick={() => updateStatus(a.appointmentId, 'COMPLETED')} className="btn-primary">Mark completed</button><button disabled={state.updating === a.appointmentId} onClick={() => updateStatus(a.appointmentId, 'NO_SHOW')} className="btn border border-slate-200 bg-white text-slate-700">Mark no-show</button></div>}
       </article>)}
     </section>
     <section className="card"><h2 className="text-xl font-bold">Supported service locations</h2>{supportedLocations.length ? <div className="mt-4 flex flex-wrap gap-2">{supportedLocations.map((location) => <span key={location.id} className="rounded-full bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-700">{location.name}, {location.city}</span>)}</div> : <p className="mt-3 text-sm text-slate-500">Configure weekly availability to display your supported locations.</p>}</section>

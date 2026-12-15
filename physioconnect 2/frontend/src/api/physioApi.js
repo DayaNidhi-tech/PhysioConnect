@@ -57,4 +57,5 @@ export const adminApi = {
   appointments: (params) => unwrap(client.get('/admin/appointments', { params })),
   payments: (params) => unwrap(client.get('/payments/admin', { params })),
   settlePayment: (id) => unwrap(client.patch(`/payments/admin/${id}/settle`)),
+  refundPayment: (id) => unwrap(client.patch(`/payments/admin/${id}/refund`)),
 }
