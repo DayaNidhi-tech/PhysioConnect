@@ -1,7 +1,5 @@
 package com.physioconnect.service;
 
-import com.razorpay.Order;
-import com.razorpay.RazorpayClient;
 import com.razorpay.RazorpayException;
 import com.physioconnect.dto.PaymentOrderResponse;
 import com.physioconnect.dto.VerifyPaymentRequest;
@@ -16,7 +14,6 @@ import com.physioconnect.repository.AppointmentRepository;
 import com.physioconnect.repository.PaymentRepository;
 import com.physioconnect.repository.TimeSlotRepository;
 import com.physioconnect.security.UserPrincipal;
-import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,19 +34,22 @@ public class PaymentService {
     private final TimeSlotRepository timeSlotRepository;
     private final String razorpayKeyId;
     private final String razorpayKeySecret;
+    private final RazorpayGateway razorpayGateway;
 
     public PaymentService(
             AppointmentRepository appointmentRepository,
             PaymentRepository paymentRepository,
             TimeSlotRepository timeSlotRepository,
             @Value("${app.razorpay.key-id:}") String razorpayKeyId,
-            @Value("${app.razorpay.key-secret:}") String razorpayKeySecret
+            @Value("${app.razorpay.key-secret:}") String razorpayKeySecret,
+            RazorpayGateway razorpayGateway
     ) {
         this.appointmentRepository = appointmentRepository;
         this.paymentRepository = paymentRepository;
         this.timeSlotRepository = timeSlotRepository;
         this.razorpayKeyId = razorpayKeyId;
         this.razorpayKeySecret = razorpayKeySecret;
+        this.razorpayGateway = razorpayGateway;
     }
 
     @Transactional
@@ -99,15 +99,9 @@ public class PaymentService {
         }
 
         try {
-            RazorpayClient razorpayClient = new RazorpayClient(razorpayKeyId, razorpayKeySecret);
-            JSONObject orderRequest = new JSONObject();
-            orderRequest.put("amount", amountInPaise);
-            orderRequest.put("currency", "INR");
-            orderRequest.put("receipt", appointment.getReferenceNo());
-            orderRequest.put("partial_payment", false);
-            Order order = razorpayClient.orders.create(orderRequest);
-            Object orderIdValue = order.get("id");
-            String orderId = orderIdValue == null ? null : orderIdValue.toString();
+            String orderId = razorpayGateway.createOrder(
+                    razorpayKeyId, razorpayKeySecret, amountInPaise, appointment.getReferenceNo()
+            );
             if (orderId == null || orderId.isBlank()) {
                 throw new BadRequestException("Razorpay did not return an order ID");
             }
@@ -171,21 +165,18 @@ public class PaymentService {
         // A valid Checkout signature authenticates the callback, but the server must
         // also confirm that Razorpay has captured the expected amount for this order.
         try {
-            RazorpayClient razorpayClient = new RazorpayClient(razorpayKeyId, razorpayKeySecret);
-            com.razorpay.Payment razorpayPayment = razorpayClient.payments.fetch(request.razorpayPaymentId());
-            Object fetchedOrderId = razorpayPayment.get("order_id");
-            Object fetchedAmount = razorpayPayment.get("amount");
-            Object fetchedCurrency = razorpayPayment.get("currency");
-            Object fetchedStatus = razorpayPayment.get("status");
+            RazorpayGateway.PaymentDetails fetched = razorpayGateway.fetchPayment(
+                    razorpayKeyId, razorpayKeySecret, request.razorpayPaymentId()
+            );
             long expectedAmount = payment.getAmount().setScale(2, RoundingMode.UNNECESSARY)
                     .movePointRight(2).longValueExact();
 
-            if (fetchedOrderId == null || !payment.getRazorpayOrderId().equals(fetchedOrderId.toString())
-                    || fetchedAmount == null || Long.parseLong(fetchedAmount.toString()) != expectedAmount
-                    || fetchedCurrency == null || !"INR".equalsIgnoreCase(fetchedCurrency.toString())) {
+            if (fetched.orderId() == null || !payment.getRazorpayOrderId().equals(fetched.orderId())
+                    || fetched.amount() == null || fetched.amount() != expectedAmount
+                    || fetched.currency() == null || !"INR".equalsIgnoreCase(fetched.currency())) {
                 throw new BadRequestException("Razorpay payment details do not match this appointment");
             }
-            if (fetchedStatus == null || !"captured".equalsIgnoreCase(fetchedStatus.toString())) {
+            if (fetched.status() == null || !"captured".equalsIgnoreCase(fetched.status())) {
                 throw new BadRequestException("Razorpay has not captured this payment yet");
             }
         } catch (RazorpayException ex) {
