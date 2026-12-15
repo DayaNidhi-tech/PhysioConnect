@@ -38,6 +38,7 @@ client.interceptors.response.use(
       return client(request)
     } catch (refreshError) {
       tokenStore.clear()
+      window.dispatchEvent(new Event('physioconnect:session-expired'))
       return Promise.reject(refreshError)
     }
   },
