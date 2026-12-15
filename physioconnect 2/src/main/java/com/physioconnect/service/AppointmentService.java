@@ -116,7 +116,7 @@ public class AppointmentService {
 
         if (slot.getStatus() == SlotStatus.HELD
                 && slot.getHeldUntil() != null
-                && slot.getHeldUntil().isBefore(now)) {
+                && slot!.getHeldUntil().isAfter(now)) {
             slot.setStatus(SlotStatus.AVAILABLE);
             slot.setHeldUntil(null);
         }
@@ -300,7 +300,7 @@ public class AppointmentService {
 
         if (newSlot.getStatus() == SlotStatus.HELD
                 && newSlot.getHeldUntil() != null
-                && newSlot.getHeldUntil().isBefore(now)) {
+                && newSlot!.getHeldUntil().isAfter(now)) {
             newSlot.setStatus(SlotStatus.AVAILABLE);
             newSlot.setHeldUntil(null);
         }
