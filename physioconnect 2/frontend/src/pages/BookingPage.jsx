@@ -5,7 +5,7 @@ import { errorMessage } from '../api/client'
 import { ErrorNotice, Loading } from '../components/PageState'
 import PaymentPanel from '../components/PaymentPanel'
 
-const today = new Date().toISOString().slice(0, 10)
+const today = (() => { const now = new Date(); return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10) })()
 
 export default function BookingPage() {
   const { doctorId } = useParams(); const [query] = useSearchParams()
