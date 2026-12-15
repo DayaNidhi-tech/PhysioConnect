@@ -24,7 +24,7 @@ client.interceptors.response.use(
   (response) => response,
   async (error) => {
     const request = error.config
-    if (error.response?.status !== 401 || request?._retry || request?.url?.includes('/auth/refresh-token')) {
+    if (!request || error.response?.status !== 401 || request._retry || request.url?.includes('/auth/refresh-token')) {
       return Promise.reject(error)
     }
     request._retry = true
@@ -34,6 +34,7 @@ client.interceptors.response.use(
         return response.data.data
       }).finally(() => { refreshPromise = null })
       await refreshPromise
+      request.headers = request.headers || {}
       request.headers.Authorization = `Bearer ${tokenStore.get()}`
       return client(request)
     } catch (refreshError) {
