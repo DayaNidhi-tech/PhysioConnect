@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { appointmentApi, catalogApi, reviewApi } from '../api/physioApi'
 import { errorMessage } from '../api/client'
@@ -14,6 +14,7 @@ const scheduledAt = (appointment) => new Date(`${appointment.slotDate}T${appoint
 export default function AppointmentDetailPage() {
   const { appointmentId } = useParams()
   const navigate = useNavigate()
+  const slotRequest = useRef(0)
   const [state, setState] = useState({
     loading: true, error: '', appointment: null, cancelling: false,
     rescheduleOpen: false, date: '', slots: [], selectedSlot: '', loadingSlots: false, rescheduling: false, review: null, reviewLoading: false, reviewRating: 5, reviewComment: '', reviewSaving: false,
@@ -36,7 +37,7 @@ export default function AppointmentDetailPage() {
       setState((previous) => ({ ...previous, loading: false, error: errorMessage(err) }))
     }
   }
-  useEffect(() => { load() }, [appointmentId])
+  useEffect(() => { load(); return () => { slotRequest.current++ } }, [appointmentId])
 
   async function cancel() {
     if (!window.confirm('Cancel this appointment?')) return
@@ -46,14 +47,15 @@ export default function AppointmentDetailPage() {
   }
 
   async function findSlots(date) {
+    const requestId = ++slotRequest.current
     setState((previous) => ({ ...previous, date, slots: [], selectedSlot: '', loadingSlots: true, error: '' }))
     try {
       const slots = await catalogApi.slots(state.appointment.doctorId, {
         date, locationId: state.appointment.locationId,
       })
-      setState((previous) => ({ ...previous, slots, loadingSlots: false }))
+      if (requestId === slotRequest.current) setState((previous) => ({ ...previous, slots, loadingSlots: false }))
     } catch (err) {
-      setState((previous) => ({ ...previous, loadingSlots: false, error: errorMessage(err) }))
+      if (requestId === slotRequest.current) setState((previous) => ({ ...previous, loadingSlots: false, error: errorMessage(err) }))
     }
   }
 
