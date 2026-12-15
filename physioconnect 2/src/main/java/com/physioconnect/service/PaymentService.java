@@ -125,12 +125,17 @@ public class PaymentService {
 
     @Transactional
     public PaymentOrderResponse verifyPayment(UserPrincipal principal, VerifyPaymentRequest request) {
+        Payment paymentLookup = paymentRepository.findByRazorpayOrderId(request.razorpayOrderId())
+                .orElseThrow(() -> new ResourceNotFoundException("Payment order not found"));
+        Appointment appointment = appointmentRepository.findByIdForUpdate(paymentLookup.getAppointment().getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Appointment not found"));
         Payment payment = paymentRepository.findByRazorpayOrderIdForUpdate(request.razorpayOrderId())
                 .orElseThrow(() -> new ResourceNotFoundException("Payment order not found"));
-        Appointment appointment = appointmentRepository.findByIdForUpdate(payment.getAppointment().getId())
-                .orElseThrow(() -> new ResourceNotFoundException("Appointment not found"));
         ensurePatientOwnsAppointment(principal, appointment);
 
+        if (!payment.getAppointment().getId().equals(appointment.getId())) {
+            throw new BadRequestException("Payment order does not match the appointment");
+        }
         if (payment.getStatus() == PaymentStatus.SUCCESS) {
             if (!request.razorpayPaymentId().equals(payment.getRazorpayPaymentId())) {
                 throw new BadRequestException("This payment order has already been completed");
@@ -140,6 +145,11 @@ public class PaymentService {
         if (payment.getStatus() != PaymentStatus.PENDING
                 || appointment.getStatus() != AppointmentStatus.PENDING_PAYMENT) {
             throw new BadRequestException("This payment is not pending");
+        }
+        if (appointment.getSlot().getStatus() != SlotStatus.HELD
+                || appointment.getSlot().getHeldUntil() == null
+                || !appointment.getSlot().getHeldUntil().isAfter(LocalDateTime.now())) {
+            throw new BadRequestException("The appointment hold has expired. Contact the clinic before retrying payment");
         }
         if (razorpayKeySecret.isBlank()) {
             throw new BadRequestException("Razorpay payment verification is not configured");
