@@ -95,6 +95,9 @@ public class AppointmentService {
         if (!Boolean.TRUE.equals(service.getIsActive())) {
             throw new BadRequestException("Service is inactive");
         }
+        if (doctor.getServices() == null || !doctor.getServices().contains(service)) {
+            throw new BadRequestException("Doctor is not assigned to the selected physiotherapy service");
+        }
 
         TimeSlot slot = timeSlotRepository.findByIdForUpdate(request.slotId())
                 .orElseThrow(() -> new ResourceNotFoundException("Time slot not found"));

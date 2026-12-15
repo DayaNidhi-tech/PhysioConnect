@@ -9,10 +9,13 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    const handleSessionExpired = () => setUser(null)
+    window.addEventListener('physioconnect:session-expired', handleSessionExpired)
     authApi.refresh()
       .then((session) => { tokenStore.set(session.accessToken); setUser({ ...session.profile, role: session.role }) })
       .catch(() => tokenStore.clear())
       .finally(() => setLoading(false))
+    return () => window.removeEventListener('physioconnect:session-expired', handleSessionExpired)
   }, [])
 
   const value = useMemo(() => ({

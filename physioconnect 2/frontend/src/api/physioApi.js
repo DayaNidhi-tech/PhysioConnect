@@ -22,6 +22,8 @@ export const appointmentApi = {
   mine: (params) => unwrap(client.get('/appointments/me', { params })),
   get: (id) => unwrap(client.get(`/appointments/${id}`)),
   cancel: (id) => unwrap(client.patch(`/appointments/${id}/cancel`)),
+  reschedule: (id, slotId) => unwrap(client.patch(`/appointments/${id}/reschedule`, { slotId })),
+  updateStatus: (id, status) => unwrap(client.patch(`/appointments/${id}/status`, { status })),
 }
 
 export const paymentApi = {
@@ -32,6 +34,12 @@ export const paymentApi = {
   get: (id) => unwrap(client.get(`/payments/${id}`)),
 }
 
+export const reviewApi = {
+  mineForAppointment: (appointmentId) => unwrap(client.get(`/appointments/${appointmentId}/review`)),
+  createForAppointment: (appointmentId, payload) => unwrap(client.post(`/appointments/${appointmentId}/review`, payload)),
+  doctorReviews: (doctorId, params) => unwrap(client.get(`/doctors/${doctorId}/reviews`, { params })),
+}
+
 export const doctorApi = {
   availability: () => unwrap(client.get('/doctors/me/availability')),
   saveAvailability: (availability) => unwrap(client.put('/doctors/me/availability', { availability })),
@@ -39,6 +47,7 @@ export const doctorApi = {
   saveBreaks: (breaks) => unwrap(client.put('/doctors/me/breaks', { breaks })),
   holidays: () => unwrap(client.get('/doctors/me/holidays')),
   addHoliday: (payload) => unwrap(client.post('/doctors/me/holidays', payload)),
+  appointments: (params) => unwrap(client.get('/appointments/doctor/me', { params })),
 }
 
 export const adminApi = {
@@ -50,4 +59,10 @@ export const adminApi = {
   createService: (payload) => unwrap(client.post('/admin/services', payload)),
   updateService: (id, payload) => unwrap(client.put(`/admin/services/${id}`, payload)),
   createLocation: (payload) => unwrap(client.post('/admin/locations', payload)),
+  locations: () => unwrap(client.get('/admin/locations')),
+  updateLocationStatus: (id, active) => unwrap(client.patch(`/admin/locations/${id}/status`, { active })),
+  appointments: (params) => unwrap(client.get('/admin/appointments', { params })),
+  payments: (params) => unwrap(client.get('/payments/admin', { params })),
+  settlePayment: (id) => unwrap(client.patch(`/payments/admin/${id}/settle`)),
+  refundPayment: (id) => unwrap(client.patch(`/payments/admin/${id}/refund`)),
 }

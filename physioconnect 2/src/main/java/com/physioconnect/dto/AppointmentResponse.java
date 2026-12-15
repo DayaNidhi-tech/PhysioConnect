@@ -27,6 +27,7 @@ public record AppointmentResponse(
         String reasonForVisit,
         String medicalHistoryNotes,
         BigDecimal amount,
+        Integer rescheduleCount,
         LocalDateTime holdExpiresAt,
         LocalDateTime createdAt,
         LocalDateTime updatedAt
@@ -52,6 +53,7 @@ public record AppointmentResponse(
                 appointment.getReasonForVisit(),
                 appointment.getMedicalHistoryNotes(),
                 appointment.getAmount(),
+                appointment.getRescheduleCount(),
                 holdExpiresAt,
                 appointment.getCreatedAt(),
                 appointment.getUpdatedAt()
