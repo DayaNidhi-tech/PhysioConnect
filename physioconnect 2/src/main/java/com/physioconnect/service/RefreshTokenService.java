@@ -60,7 +60,7 @@ public class RefreshTokenService {
 
     @Transactional
     public RefreshToken rotate(String rawToken) {
-        RefreshToken currentToken = validate(rawToken);
+        RefreshToken currentToken = findTokenForUpdate(rawToken);
 
         currentToken.setRevokedAt(LocalDateTime.now());
         refreshTokenRepository.save(currentToken);
@@ -74,13 +74,29 @@ public class RefreshTokenService {
             return;
         }
 
-        refreshTokenRepository.findByToken(rawToken)
+        refreshTokenRepository.findByTokenForUpdate(rawToken)
                 .ifPresent(token -> {
                     if (!token.isRevoked()) {
                         token.setRevokedAt(LocalDateTime.now());
                         refreshTokenRepository.save(token);
                     }
                 });
+    }
+
+    private RefreshToken findTokenForUpdate(String rawToken) {
+        if (rawToken == null || rawToken.isBlank()) {
+            throw new BadRequestException("Refresh token is required");
+        }
+
+        RefreshToken refreshToken = refreshTokenRepository.findByTokenForUpdate(rawToken)
+                .orElseThrow(() ->
+                        new BadRequestException("Invalid or expired refresh token"));
+
+        if (!refreshToken.isValid()) {
+            throw new BadRequestException("Invalid or expired refresh token");
+        }
+
+        return refreshToken;
     }
 
     private String generateToken() {
