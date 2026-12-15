@@ -4,7 +4,9 @@ import { catalogApi, doctorApi, appointmentApi } from '../api/physioApi'
 import { errorMessage } from '../api/client'
 import { EmptyState, ErrorNotice, Loading } from '../components/PageState'
 
-const hasAppointmentStarted = (appointment) => new Date(\`${appointment.slotDate}T${appointment.startTime}\`) <= new Date()\n\nexport default function DoctorDashboardPage() {
+const hasAppointmentStarted = (appointment) => new Date(`${appointment.slotDate}T${appointment.startTime}`) <= new Date()
+
+export default function DoctorDashboardPage() {
   const [state, setState] = useState({ loading: true, error: '', availability: [], breaks: [], holidays: [], locations: [], appointments: [], updating: null })
   const load = async () => {
     try {

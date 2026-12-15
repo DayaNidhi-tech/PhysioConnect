@@ -3,7 +3,7 @@ import { adminApi } from '../api/physioApi'
 import { errorMessage } from '../api/client'
 import { EmptyState, ErrorNotice, Loading } from '../components/PageState'
 
-const statuses = ['', 'PENDING_PAYMENT', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 'NO_SHOW']
+const statuses = ['', 'PENDING_PAYMENT', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 'RESCHEDULED', 'NO_SHOW']
 
 export default function AdminAppointmentsPage() {
   const [state, setState] = useState({ loading: true, error: '', appointments: [], status: '' })
