@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { appointmentApi, catalogApi } from '../api/physioApi'
 import { errorMessage } from '../api/client'
@@ -9,9 +9,17 @@ const today = (() => { const now = new Date(); return new Date(now.getTime() - n
 
 export default function BookingPage() {
   const { doctorId } = useParams(); const [query] = useSearchParams()
-  const [state, setState] = useState({ loading: true, error: '', doctor: null, services: [], locations: [], slots: [], appointment: null, payment: null }); const [form, setForm] = useState({ serviceId: query.get('serviceId') || '', locationId: query.get('locationId') || '', date: today, slotId: '', reasonForVisit: '', medicalHistoryNotes: '' }); const [submitting, setSubmitting] = useState(false)
+  const [state, setState] = useState({ loading: true, error: '', doctor: null, services: [], locations: [], slots: [], appointment: null, payment: null }); const [form, setForm] = useState({ serviceId: query.get('serviceId') || '', locationId: query.get('locationId') || '', date: today, slotId: '', reasonForVisit: '', medicalHistoryNotes: '' }); const [submitting, setSubmitting] = useState(false); const slotRequest = useRef(0)
   useEffect(() => { Promise.all([catalogApi.doctor(doctorId), catalogApi.services(), catalogApi.locations()]).then(([doctor, services, locations]) => { const validService = doctor.serviceIds.includes(Number(form.serviceId)) ? form.serviceId : String(doctor.serviceIds[0] || ''); const validLocation = doctor.locationIds.includes(Number(form.locationId)) ? form.locationId : String(doctor.locationIds[0] || ''); setForm((previous) => ({ ...previous, serviceId: validService, locationId: validLocation })); setState((previous) => ({ ...previous, loading: false, doctor, services, locations })) }).catch((err) => setState((previous) => ({ ...previous, loading: false, error: errorMessage(err) }))) }, [doctorId])
-  useEffect(() => { if (!form.locationId || !form.date) return; setState((previous) => ({ ...previous, slots: [], error: '' })); catalogApi.slots(doctorId, { date: form.date, locationId: form.locationId }).then((slots) => setState((previous) => ({ ...previous, slots }))).catch((err) => setState((previous) => ({ ...previous, error: errorMessage(err) }))) }, [doctorId, form.date, form.locationId])
+  useEffect(() => {
+    const requestId = ++slotRequest.current
+    if (!form.locationId || !form.date) { setState((previous) => ({ ...previous, slots: [] })); return }
+    setState((previous) => ({ ...previous, slots: [], error: '' }))
+    catalogApi.slots(doctorId, { date: form.date, locationId: form.locationId })
+      .then((slots) => { if (requestId === slotRequest.current) setState((previous) => ({ ...previous, slots })) })
+      .catch((err) => { if (requestId === slotRequest.current) setState((previous) => ({ ...previous, error: errorMessage(err) })) })
+    return () => { if (slotRequest.current === requestId) slotRequest.current++ }
+  }, [doctorId, form.date, form.locationId])
   const services = useMemo(() => state.services.filter((service) => state.doctor?.serviceIds.includes(service.id)), [state]); const locations = useMemo(() => state.locations.filter((location) => state.doctor?.locationIds.includes(location.id)), [state])
   async function book(event) { event.preventDefault(); if (!form.slotId) { setState((previous) => ({ ...previous, error: 'Choose an available appointment time.' })); return } setSubmitting(true); setState((previous) => ({ ...previous, error: '' })); try { const appointment = await appointmentApi.create({ ...form, doctorId: Number(doctorId), serviceId: Number(form.serviceId), locationId: Number(form.locationId), slotId: Number(form.slotId) }); setState((previous) => ({ ...previous, appointment })) } catch (err) { setState((previous) => ({ ...previous, error: errorMessage(err) })) } finally { setSubmitting(false) } }
   if (state.loading) return <Loading label="Preparing your booking..." />
