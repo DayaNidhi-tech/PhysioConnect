@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { adminApi } from '../api/physioApi'
 import { errorMessage } from '../api/client'
 import { EmptyState, ErrorNotice, Loading } from '../components/PageState'
@@ -6,17 +6,19 @@ import { EmptyState, ErrorNotice, Loading } from '../components/PageState'
 const statuses = ['', 'PENDING', 'SUCCESS', 'FAILED', 'REFUNDED']
 
 export default function AdminPaymentsPage() {
+  const requestId = useRef(0)
   const [state, setState] = useState({ loading: true, error: '', payments: [], status: '', actionId: null })
   const load = async (status = state.status) => {
+    const currentRequest = ++requestId.current
     setState((old) => ({ ...old, loading: true, error: '' }))
     try {
       const page = await adminApi.payments({ status: status || undefined, size: 50, sort: 'createdAt,desc' })
-      setState((old) => ({ ...old, loading: false, payments: page.content || [] }))
+      if (currentRequest === requestId.current) setState((old) => ({ ...old, loading: false, payments: page.content || [] }))
     } catch (error) {
-      setState((old) => ({ ...old, loading: false, error: errorMessage(error) }))
+      if (currentRequest === requestId.current) setState((old) => ({ ...old, loading: false, error: errorMessage(error) }))
     }
   }
-  useEffect(() => { load('') }, [])
+  useEffect(() => { load(''); return () => { requestId.current++ } }, [])
   async function runAction(payment, action) {
     const message = action === 'refund'
       ? 'Initiate a full refund through Razorpay for this cancelled appointment?'
