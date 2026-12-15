@@ -35,6 +35,7 @@ physioconnect 2/
 | `DB_USERNAME` | Database username | `root` |
 | `DB_PASSWORD` | Database password | Your local MySQL password |
 | `JWT_SECRET` | Signing secret for JWT tokens | A securely generated random secret of at least 256 bits |
+| `COOKIE_SECURE` | Adds the Secure attribute to the refresh-token cookie | `false` for local HTTP; **`true` in HTTPS production** |
 | `APP_BASE_URL` | Base URL used in email verification links | `http://localhost:8080` |
 | `RAZORPAY_KEY_ID` | Razorpay key ID | Test key from Razorpay Dashboard |
 | `RAZORPAY_KEY_SECRET` | Razorpay secret | Test secret from Razorpay Dashboard |
