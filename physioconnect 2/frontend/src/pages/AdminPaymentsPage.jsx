@@ -46,5 +46,12 @@ export default function AdminPaymentsPage() {
         const refundDue = p.paymentMethod === 'RAZORPAY' && p.paymentStatus === 'SUCCESS' && p.appointmentStatus === 'CANCELLED'
         return <tr key={p.paymentId}><td className="p-4"><p className="font-semibold">{p.patientName}</p><p className="mt-1 text-xs text-slate-500">{p.appointmentReferenceNo} · {p.appointmentDate} {p.appointmentStartTime?.slice(0, 5)}</p></td><td className="p-4">{p.paymentMethod === 'PAY_AT_CLINIC' ? 'Pay at clinic' : 'Razorpay'}</td><td className="p-4 font-semibold">₹{p.amount}</td><td className="p-4">{p.appointmentStatus?.replaceAll('_', ' ')}</td><td className="p-4"><p>{p.paymentStatus}</p>{p.refundStatus && <p className="mt-1 text-xs text-slate-500">Refund: {p.refundStatus}</p>}</td><td className="p-4">{clinicDue ? <button disabled={state.actionId === p.paymentId} onClick={() => runAction(p, 'settle')} className="btn-primary">{state.actionId === p.paymentId ? 'Saving...' : 'Mark collected'}</button> : refundDue ? <button disabled={state.actionId === p.paymentId} onClick={() => runAction(p, 'refund')} className="btn-primary">{state.actionId === p.paymentId ? 'Processing...' : p.refundId ? 'Refresh refund' : 'Initiate refund'}</button> : <span className="text-slate-400">—</span>}</td></tr>
       })}</tbody></table></div>}
+    {!state.loading && state.totalPages > 1 && <div className="flex items-center justify-between gap-3">
+      <p className="text-sm text-slate-500">Page {state.page + 1} of {state.totalPages}</p>
+      <div className="flex gap-2">
+        <button type="button" className="btn-secondary" disabled={state.page <= 0} onClick={() => load(state.status, state.page - 1)}>Previous</button>
+        <button type="button" className="btn-secondary" disabled={state.page + 1 >= state.totalPages} onClick={() => load(state.status, state.page + 1)}>Next</button>
+      </div>
+    </div>}
   </div>
 }
