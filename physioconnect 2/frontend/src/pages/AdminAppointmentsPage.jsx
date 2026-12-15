@@ -31,5 +31,12 @@ export default function AdminAppointmentsPage() {
         {a.reasonForVisit && <div className="mt-4"><p className="text-xs font-semibold uppercase text-slate-400">Reason for visit</p><p className="mt-1 text-sm text-slate-700">{a.reasonForVisit}</p></div>}
         {a.medicalHistoryNotes && <div className="mt-3 rounded-xl bg-amber-50 p-3"><p className="text-xs font-semibold uppercase text-amber-800">Medical history notes — restricted</p><p className="mt-1 whitespace-pre-wrap text-sm text-amber-950">{a.medicalHistoryNotes}</p></div>}
       </article>)}</div>}
+    {!state.loading && state.totalPages > 1 && <div className="flex items-center justify-between gap-3">
+      <p className="text-sm text-slate-500">Page {state.page + 1} of {state.totalPages}</p>
+      <div className="flex gap-2">
+        <button type="button" className="btn-secondary" disabled={state.page <= 0} onClick={() => load(state.status, state.page - 1)}>Previous</button>
+        <button type="button" className="btn-secondary" disabled={state.page + 1 >= state.totalPages} onClick={() => load(state.status, state.page + 1)}>Next</button>
+      </div>
+    </div>}
   </div>
 }
