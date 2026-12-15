@@ -15,29 +15,33 @@ export default function AppointmentDetailPage() {
   const { appointmentId } = useParams()
   const navigate = useNavigate()
   const slotRequest = useRef(0)
+  const loadRequest = useRef(0)
   const [state, setState] = useState({
     loading: true, error: '', appointment: null, cancelling: false,
     rescheduleOpen: false, date: '', slots: [], selectedSlot: '', loadingSlots: false, rescheduling: false, review: null, reviewLoading: false, reviewRating: 5, reviewComment: '', reviewSaving: false,
   })
   const load = async () => {
+    const requestId = ++loadRequest.current
     try {
       const appointment = await appointmentApi.get(appointmentId)
+      if (requestId !== loadRequest.current) return
       let review = null
       if (appointment.status === 'COMPLETED') {
         setState((previous) => ({ ...previous, reviewLoading: true }))
         try {
           review = await reviewApi.mineForAppointment(appointmentId)
+          if (requestId !== loadRequest.current) return
         } catch {
           // Review loading must not prevent the appointment details from rendering.
           review = null
         }
       }
-      setState((previous) => ({ ...previous, loading: false, appointment, review, reviewLoading: false, error: '' }))
+      if (requestId === loadRequest.current) setState((previous) => ({ ...previous, loading: false, appointment, review, reviewLoading: false, error: '' }))
     } catch (err) {
-      setState((previous) => ({ ...previous, loading: false, error: errorMessage(err) }))
+      if (requestId === loadRequest.current) setState((previous) => ({ ...previous, loading: false, error: errorMessage(err) }))
     }
   }
-  useEffect(() => { load(); return () => { slotRequest.current++ } }, [appointmentId])
+  useEffect(() => { load(); return () => { slotRequest.current++; loadRequest.current++ } }, [appointmentId])
 
   async function cancel() {
     if (!window.confirm('Cancel this appointment?')) return
