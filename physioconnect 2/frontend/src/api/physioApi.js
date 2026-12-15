@@ -22,6 +22,7 @@ export const appointmentApi = {
   mine: (params) => unwrap(client.get('/appointments/me', { params })),
   get: (id) => unwrap(client.get(`/appointments/${id}`)),
   cancel: (id) => unwrap(client.patch(`/appointments/${id}/cancel`)),
+  reschedule: (id, slotId) => unwrap(client.patch(`/appointments/${id}/reschedule`, { slotId })),
   updateStatus: (id, status) => unwrap(client.patch(`/appointments/${id}/status`, { status })),
 }
 
