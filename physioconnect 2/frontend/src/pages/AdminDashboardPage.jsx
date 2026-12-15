@@ -8,8 +8,11 @@ export default function AdminDashboardPage() {
   const [state, setState] = useState({ loading: true, error: '', doctors: [], services: [], locations: [], appointments: 0, payments: 0 })
   useEffect(() => {
     Promise.all([
-      adminApi.doctors(), catalogApi.services(), adminApi.locations(),
-      adminApi.appointments({ size: 1 }), adminApi.payments({ size: 1 }),
+      adminApi.doctors().catch(() => []),
+      catalogApi.services().catch(() => []),
+      adminApi.locations().catch(() => []),
+      adminApi.appointments({ size: 1 }).catch(() => ({ totalElements: 0 })),
+      adminApi.payments({ size: 1 }).catch(() => ({ totalElements: 0 })),
     ]).then(([doctors, services, locations, appointments, payments]) => setState({
       loading: false, error: '', doctors, services, locations,
       appointments: appointments.totalElements || 0, payments: payments.totalElements || 0,
