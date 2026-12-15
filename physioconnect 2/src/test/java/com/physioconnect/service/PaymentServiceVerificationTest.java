@@ -166,12 +166,16 @@ class PaymentServiceVerificationTest {
         verifyNoInteractions(razorpayGateway);
     }
 
-    private VerifyPaymentRequest validRequest() throws Exception {
-        String payload = ORDER_ID + "|" + PAYMENT_ID;
-        Mac mac = Mac.getInstance("HmacSHA256");
-        mac.init(new SecretKeySpec(KEY_SECRET.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
-        String signature = HexFormat.of().formatHex(mac.doFinal(payload.getBytes(StandardCharsets.UTF_8)));
-        return new VerifyPaymentRequest(ORDER_ID, PAYMENT_ID, signature);
+    private VerifyPaymentRequest validRequest() {
+        try {
+            String payload = ORDER_ID + "|" + PAYMENT_ID;
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(KEY_SECRET.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            String signature = HexFormat.of().formatHex(mac.doFinal(payload.getBytes(StandardCharsets.UTF_8)));
+            return new VerifyPaymentRequest(ORDER_ID, PAYMENT_ID, signature);
+        } catch (Exception ex) {
+            throw new IllegalStateException("Unable to create test signature", ex);
+        }
     }
 
     private UserPrincipal patientPrincipal() {
