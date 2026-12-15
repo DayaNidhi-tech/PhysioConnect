@@ -71,6 +71,18 @@ class AppointmentServiceTest {
         verify(appointmentRepository, never()).save(any());
     }
 
+    @Test
+    void patientCannotCancelAnotherPatientsAppointment() {
+        Appointment appointment = appointment(100L, 22L);
+        when(appointmentRepository.findByIdForUpdate(100L)).thenReturn(Optional.of(appointment));
+
+        assertThrows(BadRequestException.class, () ->
+                appointmentService.cancelAppointment(principal(11L, Role.PATIENT), 100L));
+
+        verify(appointmentRepository, never()).save(any());
+        verifyNoInteractions(timeSlotRepository);
+    }
+
     private Appointment appointment(Long id, Long doctorUserId) {
         User doctorUser = user(doctorUserId, Role.DOCTOR);
         Doctor doctor = Doctor.builder().id(22L).user(doctorUser).build();
