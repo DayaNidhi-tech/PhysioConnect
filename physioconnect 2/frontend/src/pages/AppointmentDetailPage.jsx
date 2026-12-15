@@ -24,7 +24,12 @@ export default function AppointmentDetailPage() {
       let review = null
       if (appointment.status === 'COMPLETED') {
         setState((previous) => ({ ...previous, reviewLoading: true }))
-        review = await reviewApi.mineForAppointment(appointmentId)
+        try {
+          review = await reviewApi.mineForAppointment(appointmentId)
+        } catch {
+          // Review loading must not prevent the appointment details from rendering.
+          review = null
+        }
       }
       setState((previous) => ({ ...previous, loading: false, appointment, review, reviewLoading: false, error: '' }))
     } catch (err) {
