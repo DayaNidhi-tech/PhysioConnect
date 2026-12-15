@@ -19,6 +19,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -39,19 +40,22 @@ public class AuthController {
     private final JwtService jwtService;
     private final RefreshTokenService refreshTokenService;
     private final JwtRevocationService jwtRevocationService;
+    private final boolean secureCookie;
 
     public AuthController(
             AuthService authService,
             AuthenticationManager authenticationManager,
             JwtService jwtService,
             RefreshTokenService refreshTokenService,
-            JwtRevocationService jwtRevocationService
+            JwtRevocationService jwtRevocationService,
+            @Value("${app.cookie.secure:false}") boolean secureCookie
     ) {
         this.authService = authService;
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
         this.refreshTokenService = refreshTokenService;
         this.jwtRevocationService = jwtRevocationService;
+        this.secureCookie = secureCookie;
     }
 
     @PostMapping("/register")
@@ -248,7 +252,7 @@ public class AuthController {
                         token
                 )
                 .httpOnly(true)
-                .secure(false)
+                .secure(secureCookie)
                 .sameSite("Strict")
                 .path("/api/v1/auth")
                 .maxAge(Duration.ofDays(7))
