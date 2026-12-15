@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { appointmentApi, catalogApi } from '../api/physioApi'
+import { appointmentApi, catalogApi, reviewApi } from '../api/physioApi'
 import { errorMessage } from '../api/client'
 import { ErrorNotice, Loading } from '../components/PageState'
 import PaymentPanel from '../components/PaymentPanel'
@@ -16,12 +16,17 @@ export default function AppointmentDetailPage() {
   const navigate = useNavigate()
   const [state, setState] = useState({
     loading: true, error: '', appointment: null, cancelling: false,
-    rescheduleOpen: false, date: '', slots: [], selectedSlot: '', loadingSlots: false, rescheduling: false,
+    rescheduleOpen: false, date: '', slots: [], selectedSlot: '', loadingSlots: false, rescheduling: false, review: null, reviewLoading: false, reviewRating: 5, reviewComment: '', reviewSaving: false,
   })
   const load = async () => {
     try {
       const appointment = await appointmentApi.get(appointmentId)
-      setState((previous) => ({ ...previous, loading: false, appointment, error: '' }))
+      let review = null
+      if (appointment.status === 'COMPLETED') {
+        setState((previous) => ({ ...previous, reviewLoading: true }))
+        review = await reviewApi.mineForAppointment(appointmentId)
+      }
+      setState((previous) => ({ ...previous, loading: false, appointment, review, reviewLoading: false, error: '' }))
     } catch (err) {
       setState((previous) => ({ ...previous, loading: false, error: errorMessage(err) }))
     }
@@ -44,6 +49,17 @@ export default function AppointmentDetailPage() {
       setState((previous) => ({ ...previous, slots, loadingSlots: false }))
     } catch (err) {
       setState((previous) => ({ ...previous, loadingSlots: false, error: errorMessage(err) }))
+    }
+  }
+
+  async function submitReview(event) {
+    event.preventDefault()
+    setState((previous) => ({ ...previous, reviewSaving: true, error: '' }))
+    try {
+      const review = await reviewApi.createForAppointment(appointmentId, { rating: Number(state.reviewRating), comment: state.reviewComment })
+      setState((previous) => ({ ...previous, review, reviewSaving: false }))
+    } catch (err) {
+      setState((previous) => ({ ...previous, reviewSaving: false, error: errorMessage(err) }))
     }
   }
 
@@ -83,6 +99,7 @@ export default function AppointmentDetailPage() {
       {canReschedule && <div className="mt-6 border-t pt-5"><p className="text-sm text-slate-500">Reschedules remaining: {2 - (appointment.rescheduleCount || 0)}</p><button onClick={() => { setState((previous) => ({ ...previous, rescheduleOpen: !previous.rescheduleOpen, date: appointment.slotDate })); if (!state.rescheduleOpen) findSlots(appointment.slotDate) }} className="btn-secondary mt-3">{state.rescheduleOpen ? 'Close rescheduling' : 'Reschedule appointment'}</button></div>}
       {state.rescheduleOpen && <div className="mt-5 rounded-2xl border border-slate-200 p-4"><h2 className="font-bold">Choose a new date and time</h2><label className="mt-4 block"><span className="label">New appointment date</span><input className="field" type="date" min={localDate()} value={state.date} onChange={(event) => findSlots(event.target.value)} /></label><div className="mt-4"><p className="label">Available times</p>{state.loadingSlots ? <p className="mt-2 text-sm text-slate-500">Loading available times...</p> : state.slots.length ? <div className="mt-2 flex flex-wrap gap-2">{state.slots.filter((slot) => slot.id !== appointment.slotId).map((slot) => <button type="button" key={slot.id} onClick={() => setState((previous) => ({ ...previous, selectedSlot: String(slot.id) }))} className={`rounded-xl border px-4 py-2 text-sm font-semibold ${state.selectedSlot === String(slot.id) ? 'border-brand-600 bg-brand-600 text-white' : 'border-slate-200 bg-white text-slate-600'}`}>{slot.startTime?.slice(0, 5)}</button>)}</div> : <p className="mt-2 text-sm text-slate-500">No available slots on this date.</p>}</div><button disabled={!state.selectedSlot || state.rescheduling || state.loadingSlots} onClick={reschedule} className="btn-primary mt-5">{state.rescheduling ? 'Updating...' : 'Confirm new time'}</button></div>}
       <ErrorNotice message={state.error} />
+      {appointment.status === 'COMPLETED' && <div className="mt-6 border-t pt-5"><h2 className="font-bold">Your review</h2>{state.reviewLoading ? <p className="mt-2 text-sm text-slate-500">Loading review...</p> : state.review ? <div className="mt-3 rounded-xl bg-slate-50 p-4"><p className="font-semibold text-amber-700">{'★'.repeat(state.review.rating)}{'☆'.repeat(5 - state.review.rating)}</p>{state.review.comment && <p className="mt-2 text-sm text-slate-600">{state.review.comment}</p>}<p className="mt-2 text-xs text-slate-400">Submitted {new Date(state.review.createdAt).toLocaleDateString()}</p></div> : <form onSubmit={submitReview} className="mt-3 space-y-3"><label className="block"><span className="label">Rating</span><select className="field" value={state.reviewRating} onChange={(event) => setState((previous) => ({ ...previous, reviewRating: event.target.value }))}>{[5,4,3,2,1].map((rating) => <option key={rating} value={rating}>{rating} / 5 stars</option>)}</select></label><label className="block"><span className="label">Comment (optional)</span><textarea className="field min-h-24" maxLength="3000" value={state.reviewComment} onChange={(event) => setState((previous) => ({ ...previous, reviewComment: event.target.value }))} /></label><button disabled={state.reviewSaving} className="btn-primary">{state.reviewSaving ? 'Submitting...' : 'Submit review'}</button></form>}</div>}
       {appointment.status === 'PENDING_PAYMENT' && !holdExpired && <div className="mt-6 border-t pt-5"><PaymentPanel appointment={appointment} onComplete={load} /></div>}
       {appointment.status === 'PENDING_PAYMENT' && holdExpired && <p className="mt-6 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Your temporary booking hold has expired. Please contact the clinic or book an available slot again.</p>}
       {canCancel && <button disabled={state.cancelling} onClick={cancel} className="btn-danger mt-7">{state.cancelling ? 'Cancelling...' : 'Cancel appointment'}</button>}

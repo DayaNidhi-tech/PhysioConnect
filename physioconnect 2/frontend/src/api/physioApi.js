@@ -34,6 +34,12 @@ export const paymentApi = {
   get: (id) => unwrap(client.get(`/payments/${id}`)),
 }
 
+export const reviewApi = {
+  mineForAppointment: (appointmentId) => unwrap(client.get(`/appointments/${appointmentId}/review')),
+  createForAppointment: (appointmentId, payload) => unwrap(client.post(`/appointments/${appointmentId}/review`, payload)),
+  doctorReviews: (doctorId, params) => unwrap(client.get(`/doctors/${doctorId}/reviews`, { params })),
+}
+
 export const doctorApi = {
   availability: () => unwrap(client.get('/doctors/me/availability')),
   saveAvailability: (availability) => unwrap(client.put('/doctors/me/availability', { availability })),
