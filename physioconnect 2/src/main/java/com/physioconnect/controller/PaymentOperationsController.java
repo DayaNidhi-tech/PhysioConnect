@@ -2,8 +2,10 @@ package com.physioconnect.controller;
 
 import com.physioconnect.dto.AdminPaymentResponse;
 import com.physioconnect.dto.ApiResponse;
+import com.physioconnect.dto.CreatePaymentOrderRequest;
 import com.physioconnect.security.UserPrincipal;
 import com.physioconnect.service.PaymentOperationsService;
+import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
@@ -24,7 +26,7 @@ public class PaymentOperationsController {
     @PreAuthorize("hasRole('PATIENT')")
     public ResponseEntity<ApiResponse<AdminPaymentResponse>> payAtClinic(
             @AuthenticationPrincipal UserPrincipal principal,
-            @RequestBody AppointmentPaymentRequest request
+            @Valid @RequestBody CreatePaymentOrderRequest request
     ) {
         return ResponseEntity.ok(ApiResponse.success(
                 paymentOperationsService.payAtClinic(principal, request.appointmentId())
@@ -51,6 +53,4 @@ public class PaymentOperationsController {
                 paymentOperationsService.settlePayAtClinic(paymentId)
         ));
     }
-
-    public record AppointmentPaymentRequest(Long appointmentId) {}
 }

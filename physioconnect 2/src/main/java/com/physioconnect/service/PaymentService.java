@@ -62,7 +62,9 @@ public class PaymentService {
             throw new BadRequestException("Payment can only be initiated for a pending-payment appointment");
         }
         LocalDateTime now = LocalDateTime.now();
-        if (appointment.getSlot().getHeldUntil() == null || !appointment.getSlot().getHeldUntil().isAfter(now)) {
+        if (appointment.getSlot().getStatus() != SlotStatus.HELD
+                || appointment.getSlot().getHeldUntil() == null
+                || !appointment.getSlot().getHeldUntil().isAfter(now)) {
             throw new BadRequestException("The payment hold has expired. Please book the slot again");
         }
         if (appointment.getAmount() == null || appointment.getAmount().compareTo(BigDecimal.ZERO) <= 0) {

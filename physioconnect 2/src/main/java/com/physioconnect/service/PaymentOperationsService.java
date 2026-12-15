@@ -51,7 +51,8 @@ public class PaymentOperationsService {
         }
 
         LocalDateTime now = LocalDateTime.now();
-        if (appointment.getSlot().getHeldUntil() == null
+        if (appointment.getSlot().getStatus() != SlotStatus.HELD
+                || appointment.getSlot().getHeldUntil() == null
                 || !appointment.getSlot().getHeldUntil().isAfter(now)) {
             throw new BadRequestException("The booking hold has expired. Please book the slot again");
         }
