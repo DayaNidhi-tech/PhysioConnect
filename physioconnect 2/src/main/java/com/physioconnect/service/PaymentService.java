@@ -168,6 +168,32 @@ public class PaymentService {
             throw new BadRequestException("Razorpay payment signature is invalid");
         }
 
+        // A valid Checkout signature authenticates the callback, but the server must
+        // also confirm that Razorpay has captured the expected amount for this order.
+        try {
+            RazorpayClient razorpayClient = new RazorpayClient(razorpayKeyId, razorpayKeySecret);
+            com.razorpay.Payment razorpayPayment = razorpayClient.payments.fetch(request.razorpayPaymentId());
+            Object fetchedOrderId = razorpayPayment.get("order_id");
+            Object fetchedAmount = razorpayPayment.get("amount");
+            Object fetchedCurrency = razorpayPayment.get("currency");
+            Object fetchedStatus = razorpayPayment.get("status");
+            long expectedAmount = payment.getAmount().setScale(2, RoundingMode.UNNECESSARY)
+                    .movePointRight(2).longValueExact();
+
+            if (fetchedOrderId == null || !payment.getRazorpayOrderId().equals(fetchedOrderId.toString())
+                    || fetchedAmount == null || Long.parseLong(fetchedAmount.toString()) != expectedAmount
+                    || fetchedCurrency == null || !"INR".equalsIgnoreCase(fetchedCurrency.toString())) {
+                throw new BadRequestException("Razorpay payment details do not match this appointment");
+            }
+            if (fetchedStatus == null || !"captured".equalsIgnoreCase(fetchedStatus.toString())) {
+                throw new BadRequestException("Razorpay has not captured this payment yet");
+            }
+        } catch (RazorpayException ex) {
+            throw new BadRequestException("Unable to confirm payment status with Razorpay");
+        } catch (ArithmeticException | NumberFormatException ex) {
+            throw new BadRequestException("Razorpay returned an invalid payment amount");
+        }
+
         payment.setRazorpayPaymentId(request.razorpayPaymentId());
         payment.setRazorpaySignature(request.razorpaySignature());
         payment.setStatus(PaymentStatus.SUCCESS);
