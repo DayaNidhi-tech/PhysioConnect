@@ -7,13 +7,13 @@ const statuses = ['', 'PENDING', 'SUCCESS', 'FAILED', 'REFUNDED']
 
 export default function AdminPaymentsPage() {
   const requestId = useRef(0)
-  const [state, setState] = useState({ loading: true, error: '', payments: [], status: '', actionId: null })
-  const load = async (status = state.status) => {
+  const [state, setState] = useState({ loading: true, error: '', payments: [], status: '', page: 0, totalPages: 0, actionId: null })
+  const load = async (status = state.status, pageNumber = state.page) => {
     const currentRequest = ++requestId.current
     setState((old) => ({ ...old, loading: true, error: '' }))
     try {
-      const page = await adminApi.payments({ status: status || undefined, size: 50, sort: 'createdAt,desc' })
-      if (currentRequest === requestId.current) setState((old) => ({ ...old, loading: false, payments: page.content || [] }))
+      const page = await adminApi.payments({ status: status || undefined, page: pageNumber, size: 20, sort: 'createdAt,desc' })
+      if (currentRequest === requestId.current) setState((old) => ({ ...old, loading: false, payments: page.content || [], page: page.number || 0, totalPages: page.totalPages || 0 }))
     } catch (error) {
       if (currentRequest === requestId.current) setState((old) => ({ ...old, loading: false, error: errorMessage(error) }))
     }
@@ -37,7 +37,7 @@ export default function AdminPaymentsPage() {
   }
   return <div className="space-y-6">
     <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="font-semibold text-brand-700">ADMINISTRATION</p><h1 className="mt-1 text-3xl font-bold">Payment records</h1><p className="mt-2 text-sm text-slate-500">Settle completed clinic visits and initiate refunds for cancelled online bookings.</p></div>
-      <select className="field max-w-xs" value={state.status} onChange={(e) => { setState((old) => ({ ...old, status: e.target.value })); load(e.target.value) }}>{statuses.map((s) => <option key={s} value={s}>{s || 'All statuses'}</option>)}</select>
+      <select className="field max-w-xs" value={state.status} onChange={(e) => { setState((old) => ({ ...old, status: e.target.value, page: 0 })); load(e.target.value, 0) }}>{statuses.map((s) => <option key={s} value={s}>{s || 'All statuses'}</option>)}</select>
     </div>
     <ErrorNotice message={state.error} />
     {state.loading ? <Loading label="Loading payment records..." /> : !state.payments.length ? <EmptyState title="No payment records" message="Payments matching this filter will appear here." /> :
