@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { adminApi } from '../api/physioApi'
 import { errorMessage } from '../api/client'
 import { EmptyState, ErrorNotice, Loading } from '../components/PageState'
@@ -6,17 +6,19 @@ import { EmptyState, ErrorNotice, Loading } from '../components/PageState'
 const statuses = ['', 'PENDING_PAYMENT', 'CONFIRMED', 'COMPLETED', 'CANCELLED', 'RESCHEDULED', 'NO_SHOW']
 
 export default function AdminAppointmentsPage() {
+  const requestId = useRef(0)
   const [state, setState] = useState({ loading: true, error: '', appointments: [], status: '' })
   const load = async (status = state.status) => {
+    const currentRequest = ++requestId.current
     setState((old) => ({ ...old, loading: true, error: '' }))
     try {
       const page = await adminApi.appointments({ status: status || undefined, size: 50, sort: 'createdAt,desc' })
-      setState((old) => ({ ...old, loading: false, appointments: page.content || [] }))
+      if (currentRequest === requestId.current) setState((old) => ({ ...old, loading: false, appointments: page.content || [] }))
     } catch (error) {
-      setState((old) => ({ ...old, loading: false, error: errorMessage(error) }))
+      if (currentRequest === requestId.current) setState((old) => ({ ...old, loading: false, error: errorMessage(error) }))
     }
   }
-  useEffect(() => { load('') }, [])
+  useEffect(() => { load(''); return () => { requestId.current++ } }, [])
   return <div className="space-y-6">
     <div className="flex flex-wrap items-end justify-between gap-3"><div><p className="font-semibold text-brand-700">ADMINISTRATION</p><h1 className="mt-1 text-3xl font-bold">Appointments</h1><p className="mt-2 text-sm text-slate-500">Review bookings, patient visit context, and appointment progress.</p></div>
       <select className="field max-w-xs" value={state.status} onChange={(e) => { setState((old) => ({ ...old, status: e.target.value })); load(e.target.value) }}>{statuses.map((s) => <option key={s} value={s}>{s ? s.replaceAll('_', ' ') : 'All statuses'}</option>)}</select>
