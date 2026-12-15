@@ -13,6 +13,6 @@ public record DoctorResponse(
         String bio,
         BigDecimal averageRating,
         Boolean isApproved,
-        List<Long> locationIds
-) {
-}
+        List<Long> locationIds,
+        List<Long> serviceIds
+) {}

@@ -2,8 +2,8 @@ package com.physioconnect.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-
 import java.math.BigDecimal;
+import java.util.Set;
 
 @Entity
 @Table(name = "doctors")
@@ -13,7 +13,6 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @Builder
 public class Doctor {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "doctor_id")
@@ -48,10 +47,14 @@ public class Doctor {
     private Boolean isApproved = false;
 
     @ManyToMany
-    @JoinTable(
-            name = "doctor_locations",
+    @JoinTable(name = "doctor_locations",
             joinColumns = @JoinColumn(name = "doctor_id"),
-            inverseJoinColumns = @JoinColumn(name = "location_id")
-    )
-    private java.util.Set<Location> locations;
+            inverseJoinColumns = @JoinColumn(name = "location_id"))
+    private Set<Location> locations;
+
+    @ManyToMany
+    @JoinTable(name = "doctor_services",
+            joinColumns = @JoinColumn(name = "doctor_id"),
+            inverseJoinColumns = @JoinColumn(name = "service_id"))
+    private Set<PhysioService> services;
 }

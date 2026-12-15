@@ -1,0 +1,46 @@
+name: PhysioConnect CI
+
+on:
+  push:
+    branches:
+      - "**"
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend tests (Java 25)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - name: Run backend tests
+        working-directory: physioconnect 2
+        run: mvn --batch-mode --no-transfer-progress test
+
+  frontend:
+    name: Frontend production build (Node 22)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: physioconnect 2/frontend/package-lock.json
+      - name: Install dependencies
+        working-directory: physioconnect 2/frontend
+        run: npm ci
+      - name: Build frontend
+        working-directory: physioconnect 2/frontend
+        run: npm run build
